@@ -1,0 +1,71 @@
+# Competition data and downloaded inputs
+/data/
+/data/train.csv
+/data/test.csv
+/data/sample_submission.parquet
+/dataset/
+/datasets/
+/input/
+/working/
+**/train.csv
+**/test.csv
+**/train.parquet
+**/test.parquet
+**/train.jsonl
+**/test.jsonl
+
+# Generated predictions and submission artifacts
+/submission.csv
+/submission.parquet
+/submission.*
+**/submission.csv
+**/submission.parquet
+**/submission.*
+
+# Model weights, checkpoints, and experiment outputs
+*.ckpt
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.h5
+*.keras
+/models/
+/checkpoints/
+/outputs/
+/runs/
+/wandb/
+
+# Private project audit log
+/PROJECT_AUDIT.md
+
+# Local environments, credentials, and configuration secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+credentials.*
+
+# Private agent instructions and skills; keep out of the public repository
+/AGENT.md
+/AGENTS.md
+/SKILL.md
+/.agents/
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
