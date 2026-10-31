@@ -70,3 +70,28 @@ Do not commit competition CSVs, `data.zip`, private notebooks/outputs, generated
 - `DEVELOPMENT_AUDIT.md` answers: **Why did we choose this approach, what alternatives did we consider, what changed, who approved it, and what evidence supports the choice?**
 
 Never use the audit or plan as proof that code ran. Only measured logs, artifacts and executed verification support that claim.
+
+## Local development
+
+Install the pinned runtime and test dependencies into an isolated environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The canonical validation assignment is stored at
+`reports/validation_folds_5_seed42.csv`; its provenance sidecar is
+`reports/validation_folds_5_seed42.json`. The fold generator verifies an
+existing assignment and refuses to replace it when the split differs.
+
+Run Experiment 001 with:
+
+```powershell
+python scripts/run_experiment_001.py
+```
+
+The runner reads only the labeled training file and saved folds. It writes OOF
+predictions and metrics beneath `outputs/exp001/`, which is excluded from Git.
+Measured summary results belong in `docs/EXPERIMENT_LOG.md`.

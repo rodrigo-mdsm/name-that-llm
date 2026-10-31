@@ -1,0 +1,10 @@
+# Direct runtime dependencies; tested with Python 3.12.8.
+numpy==2.4.6
+pandas==2.3.3
+scikit-learn==1.9.0
+
+# Parquet read/write support required by the final submission contract.
+pyarrow==26.0.0
+
+# Test dependency.
+pytest==9.1.1

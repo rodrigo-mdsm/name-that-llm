@@ -28,6 +28,10 @@ This is a decision and process audit. It complements (does not replace) `EXPERIM
 | AUD-001 | 2026-10-31 | Documentation review | Reviewed and consolidated the supplied root `AGENTS.md` and competition `SKILL.md`; retained their core constraints and separated permanent rules from procedural workflow | executed | Supplied files `AGENTS(2).md` and `SKILL(1).md`; see review summary below |
 | AUD-002 | 2026-10-31 | Project governance | Introduced this audit record and separated decision history from numeric experiment results | approved | This file and `docs/EXPERIMENT_LOG.md` |
 | AUD-003 | 2026-10-31 | Validation policy | Retained prompt-disjoint validation as the primary evaluation requirement; `prompt_id` is a grouping key, never a predictive feature | approved | Existing `AGENTS.md` and `SKILL.md`; no new model run was performed during this documentation task |
+| AUD-004 | 2026-10-31 | Repository and data audit | Recorded current checkout structure, local data properties, implementation gaps and documentation/code audit limits | executed | Read-only repository listing and local CSV inspection; details below |
+| AUD-005 | 2026-10-31 | Validation | Implemented reusable five-fold prompt-grouped split generation, persistence, validation checks and classification metrics | executed | `src/name_that_llm/validation.py`, `reports/validation_folds_5_seed42.csv`, `docs/VALIDATION.md`; 7 automated tests passed |
+| AUD-006 | 2026-10-31 | Validation / dependencies / repository hygiene | Verified the saved assignments, added content-bound fold provenance, pinned direct dependencies and expanded generated-file exclusions | executed | Temporary fold comparison, sidecar fingerprint/checksum, clean temporary venv and tests; details below |
+| AUD-007 | 2026-10-31 | Model / experiment | Executed the approved character TF-IDF + Logistic Regression OOF baseline | executed | `EXP-001` in `docs/EXPERIMENT_LOG.md`; runner and ignored OOF/metrics artifacts |
 
 ## Initial source review
 
@@ -68,6 +72,92 @@ This is a decision and process audit. It complements (does not replace) `EXPERIM
 - The competition data page lists CC BY-SA 4.0; re-check the live terms before redistribution.
 - The supplied files describe a prompt-grouped validation requirement. The exact CV splitter and fold assignments must still be verified against the live dataset.
 - No model training, fold generation, OOF prediction, benchmark, runtime measurement, offline Kaggle run or leaderboard submission is claimed as part of this documentation update.
+
+## AUD-004 — Read-only repository and data audit
+
+- **Date:** 2026-10-31
+- **Category:** data / architecture / validation
+- **Status:** executed
+- **Trigger / question:** Establish the actual state of the checkout and local competition files before implementing grouped validation.
+- **Verified facts and evidence:**
+  - The root contains `.gitignore`, `AGENTS.md`, `README.md`, `.agents/skills/name-that-llm/SKILL.md`, five files under `docs/`, and `src/`, `notebooks/`, and `reports/` directories. At inspection those three directories contained only `.gitkeep`; no test directory or dependency manifest was present. `data/` contains `train.csv`, `test.csv`, and `sample_submission.parquet`; `models/` and `outputs/` contained no files. Git also listed the documentation pack and instruction files as untracked/ignored before the prior allowlist change; `data/` remains ignored.
+  - `data/train.csv` has 2,699 rows and columns `id`, `prompt_id`, `text`, `model`; all four fields have zero nulls. IDs and texts have zero duplicates. There are 150 distinct prompt IDs; prompt group sizes range from 17 to 18 rows.
+  - The training labels are exactly the 18 labels in `AGENTS.md`. Seventeen labels have 150 rows each and `claude-fable-5` has 149.
+  - `data/test.csv` has 3 rows and columns `id`, `text`; both fields have zero nulls and test IDs have zero duplicates. No test labels are available in that file.
+  - No classifier, feature extraction, fold generation, fold persistence, metric reporting, notebook workflow, or automated tests existed at audit time. No experiment or performance result was measured.
+  - The project brief, plan, skill, and root instructions consistently prescribe prompt-grouped validation, balanced accuracy, and fold-local learned preprocessing. The plan describes a validation harness as future work; there was no implementation to compare against these requirements.
+  - The audit's earlier AUD-001 source references `AGENTS(2).md` and `SKILL(1).md` are not present in the current checkout. Their historical contents cannot be independently verified from this repository listing; this entry does not retroactively validate that provenance.
+- **Hypotheses / assumptions:** None used to characterize local data. Competition-page facts in the brief (including hidden test size and current rules/license) were not independently re-verified as part of this local audit.
+- **Decision:** Preserve the current source state and add validation infrastructure as a separate implementation phase. Keep local competition data out of version control under the existing ignore rules.
+- **Alternatives considered:** Infer implementation from the plan or prior audit narrative; rejected because no source implementation or experiment artifacts were found.
+- **Validation / verification:** Read-only file listing, Git status/ignore inspection and CSV schema/count/null/duplicate/class/prompt inspection. No training or experiment was run.
+- **Risks / limitations:** Local mounted data may differ from the Kaggle scoring environment. The competition facts and licensing statements need live verification before submission or redistribution. Absence of code in this checkout does not establish what may exist in an external or prior workspace.
+- **Owner / approval:** User approved the read-only audit and subsequent grouped validation infrastructure.
+- **Related entries:** AUD-003; Phase 2 validation implementation to be recorded separately below.
+
+## AUD-005 — Grouped validation infrastructure
+
+- **Date:** 2026-10-31
+- **Category:** validation / architecture
+- **Status:** executed
+- **Trigger / question:** Provide a reusable, leakage-aware prompt-disjoint validation artifact before implementing any classifier.
+- **Verified facts and evidence:**
+  - `src/name_that_llm/validation.py` uses scikit-learn `StratifiedGroupKFold` with `model` as the target and `prompt_id` as groups; canonical defaults are five folds, shuffle enabled, seed 42.
+  - Generation and loading check row partition integrity, prompt disjointness, exact target labels, validation label coverage, saved row order, IDs, prompt IDs and contiguous fold values. Generation raises an explicit error naming missing validation labels and does not select a fallback splitter.
+  - `reports/validation_folds_5_seed42.csv` contains 2,699 assignments. Fold sizes are 539, 540, 540, 540 and 540 rows. Each fold holds out 30 distinct prompts and includes all 18 labels; the loader verified zero group overlap.
+  - `calculate_metrics` returns balanced accuracy (mean of per-class recalls in the specified label order), macro F1, per-class recall and an ordered confusion matrix.
+  - Seven automated tests passed with `python -m pytest -q`. They cover group integrity/class coverage, deterministic generation, persistence round-trip and source alignment, the class-coverage failure path, known metric values and unknown-label rejection.
+  - Runtime data used to create folds was not transformed and no classifier, learned preprocessing, model prediction, experiment score or Kaggle submission was produced.
+  - The implementation environment reported scikit-learn 1.9.0, pandas 2.3.3 and NumPy 2.4.6.
+- **Hypothesis or inference:** Five stratified group folds appear feasible on this local data because all 18 labels were present in each held-out fold. This establishes fold feasibility for this file and seed, not robustness to later data changes or transfer to a different mounted dataset.
+- **Decision:** Reuse the saved assignment artifact for subsequent comparable experiments. Any change to folds, seed or splitter requires an explicit documented validation-protocol decision. Each future estimator must contain its learned preprocessing and be fitted only on training rows within the fold.
+- **Alternatives considered:** GroupKFold fallback; not used because the requested StratifiedGroupKFold produced valid folds with complete class coverage. Global preprocessing before splitting; disallowed because it risks leakage.
+- **Implementation impact:** Added `src/name_that_llm/validation.py`, `src/name_that_llm/__init__.py`, `scripts/generate_validation_folds.py`, `tests/test_validation.py`, `docs/VALIDATION.md`, and the persisted report CSV.
+- **Validation / verification:** `python scripts/generate_validation_folds.py`; `python -m pytest -q` (7 passed); loaded the generated CSV against the source frame and checked row/fold counts, 30 held-out prompts per fold, 18 classes per fold, and label set equality; `git diff --check` reported no whitespace errors.
+- **Result:** The canonical fold artifact was generated and read back successfully. This is validation-infrastructure verification, not a model experiment; no entry was added to the experiment log.
+- **Risks / limitations:** Validation module requires NumPy, pandas and scikit-learn. The repository still has no dependency manifest. The module documents the fold-local preprocessing contract, but that training loop is intentionally not implemented until a classifier experiment is approved. Reusing the artifact requires unchanged row ordering and matching IDs/prompt IDs; the loader checks these conditions.
+- **Owner / approval:** User approved this phase and specified five folds, fixed seed, StratifiedGroupKFold, coverage checks, metrics, persistence and tests.
+- **Supersedes / related entries:** Implements the validation infrastructure planned in `docs/EXPERIMENT_PLAN.md`; does not supersede that plan's future modeling phases.
+
+## AUD-006 — Validation provenance and dependency reproducibility
+
+- **Date:** 2026-10-31
+- **Category:** validation / architecture / dependencies / governance
+- **Status:** executed
+- **Trigger / question:** Verify the saved folds before training, bind them to the complete current source data, record provenance, and establish a clean dependency installation.
+- **Verified facts and evidence:**
+  - `id` is a unique, non-null string key in the current training data. The saved fold CSV has 2,699 rows, and its row order, IDs and prompt IDs match the training CSV.
+  - A fresh five-fold generation was written to a temporary directory under `reports/` and compared row-for-row with the persisted assignments; all 2,699 rows matched. Each fold has all 18 labels in both training and validation, zero prompt overlap, and validation row counts 539/540/540/540/540.
+  - The persisted CSV was not overwritten. Its SHA-256 is `8a50846bdc558ff49dffa4a0138ca9d92871df6237dd873f7d26aeacd11864de`.
+  - `reports/validation_folds_5_seed42.json` records the splitter/settings, target/group columns, source fingerprint, CSV SHA-256, source row count, official labels, and Python/scikit-learn/pandas versions. The loader now fails if the source fingerprint, fold checksum, row count, settings, class list, IDs or prompt IDs disagree.
+  - The source fingerprint covers ordered `id`, `prompt_id`, `text`, and `model` values, schema names/dtypes, and row count. Since the original fold CSV did not carry a source fingerprint, this sidecar establishes a verified binding from this audit onward; it cannot independently prove the historical text contents at the time the CSV was first created. The temporary regeneration verifies the current labels/groups reproduce the same assignments.
+  - The current Git ignore rules exclude local competition data, `/outputs/`, caches, virtual environments, OOF-named CSV/Parquet files, and common temporary/backup files. Source code, tests, requirements and documentation remain addable; the fold CSV/JSON under `reports/` are intentionally not ignored.
+  - `requirements.txt` pins NumPy 2.4.6, pandas 2.3.3, scikit-learn 1.9.0, PyArrow 26.0.0, and pytest 9.1.1. A temporary Python 3.12.8 environment installed these dependencies. The 13 tests passed both in the existing environment and in that clean environment; a PyArrow Parquet round-trip smoke check passed.
+- **Decision:** Use the sidecar as mandatory provenance for loading persisted folds. Preserve the verified fold CSV and refuse automatic replacement when regenerated assignments differ. Use the pinned direct requirements as the reproducibility environment; keep OOF outputs under ignored `outputs/`.
+- **Alternatives considered:** Trust row IDs and prompt IDs alone; rejected because unchanged identifiers do not detect changed passage text or labels. Overwrite the canonical folds during the audit; rejected because the existing assignments reproduced exactly.
+- **Implementation impact:** Updated `src/name_that_llm/validation.py` and `scripts/generate_validation_folds.py`; added `reports/validation_folds_5_seed42.json` and `requirements.txt`; updated `.gitignore` and validation documentation.
+- **Validation / verification:** Temporary fold CSV compared to canonical CSV; canonical loader validated after sidecar creation; `python -m pytest -q` passed 13 tests in both environments; clean-environment Parquet round-trip; `git diff --check`.
+- **Result:** The persisted fold CSV remains byte-for-byte unchanged. The sidecar and loader detect source and artifact changes from the recorded baseline onward.
+- **Risks / limitations:** The sidecar is a local provenance record, not a cryptographic signature. It captures source integrity as of this audit and cannot reconstruct source text history predating the fingerprint. The pinned dependency resolution was verified on Windows/Python 3.12.8; Kaggle's offline environment still requires a separate compatibility check.
+- **Owner / approval:** User approved provenance sidecar, class coverage checks, dependency installation and ignore-rule inspection.
+- **Supersedes / related entries:** Extends AUD-005 without changing its splitter, seed, fold count, target or grouping variable.
+
+## AUD-007 — Experiment 001 execution
+
+- **Date:** 2026-10-31
+- **Category:** model / validation
+- **Status:** executed
+- **Trigger / question:** Establish the first measured classifier baseline using the approved character TF-IDF and Logistic Regression configuration.
+- **Verified facts and evidence:** `scripts/run_experiment_001.py` completed five-fold OOF evaluation from the official local training CSV and provenance-checked persisted folds. The runner explicitly checked that all 18 labels were present in each training and validation partition, did not read the test file, fit vectorization only on each training fold, and aligned `predict_proba` columns to `TARGET_LABELS`. Artifact coverage and probability checks passed. All measured scores and runtime are recorded once in `docs/EXPERIMENT_LOG.md` under EXP-001.
+- **Hypothesis or inference:** Character n-grams may capture model-specific writing patterns; EXP-001 is a measured reference and does not establish superiority to any alternative.
+- **Decision:** Retain EXP-001 as the initial baseline. Do not promote it as final until comparable candidates have been evaluated on the same folds.
+- **Alternatives considered:** Train on all data before validation; rejected because it would leak validation information. Read or use competition test rows for model selection; not done.
+- **Implementation impact:** Added `src/name_that_llm/experiment_001.py` and `scripts/run_experiment_001.py`; saved OOF predictions and metrics under ignored `outputs/exp001/`; updated the experiment log and README.
+- **Validation / verification:** 13 automated tests passed in local and clean environments; OOF output readback verified exact row coverage, unique IDs, 18 ordered probability columns, finite values and row sums of one.
+- **Result:** See EXP-001 for the measured fold scores, OOF metrics, class recalls, runtime, configuration, versions and artifact paths. No leaderboard result, Kaggle run, or hidden-test performance is claimed.
+- **Risks / limitations:** This local Windows runtime is not a Kaggle offline runtime measurement. Memory was not measured. Per-class recall is uneven; further modeling decisions require controlled experiments.
+- **Owner / approval:** User approved execution of the implementation plan and the additional train/validation class coverage requirement.
+- **Supersedes / related entries:** EXP-001; AUD-003 and AUD-006.
 
 ## Decision record template
 

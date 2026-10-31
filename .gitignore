@@ -35,6 +35,8 @@
 /outputs/
 /runs/
 /wandb/
+*.oof.csv
+*.oof.parquet
 
 # Private project audit log
 /PROJECT_AUDIT.md
@@ -69,6 +71,15 @@ env/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.tox/
+.nox/
+pip-wheel-metadata/
+
+# Temporary and backup files
+*.tmp
+*.temp
+*.bak
+*.swp
 
 # OS and editor files
 .DS_Store
