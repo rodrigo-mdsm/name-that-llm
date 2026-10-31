@@ -1,0 +1,65 @@
+# Project brief — Name That LLM
+
+**Status:** working brief; verify live competition details before final submission.  
+**Last reviewed:** 2026-10-31.
+
+## 1. Objective
+
+Build a classifier that maps each short, unlabeled passage to exactly one of 18 candidate language models in Kaggle's **Name That LLM** competition.
+
+Official sources:
+- Competition overview: https://www.kaggle.com/competitions/name-that-llm/overview/description
+- Competition data and schema: https://www.kaggle.com/competitions/name-that-llm/data
+- Competition rules: https://www.kaggle.com/competitions/name-that-llm/rules
+
+## 2. Evaluation target
+
+The official metric is **balanced accuracy**: the arithmetic mean of per-class recall across the 18 classes. Therefore, optimize per-class recognition rather than ordinary accuracy alone.
+
+The hidden test set contains prompts not present in the training set. Validation must therefore hold out complete `prompt_id` groups. See `AGENTS.md` for the mandatory validation rules and exact class names.
+
+## 3. Dataset facts
+
+The Kaggle data page reports:
+- `train.csv`: 2,699 passages associated with 150 prompts.
+- Interactive `test.csv`: a very small smoke-test sample. The competition overview supplied for this project says one row, while the current Kaggle data page reports three; inspect the actual file and support arbitrary small row counts. The scored rerun contains approximately 4,000 hidden passages.
+- Training schema: `id`, `prompt_id`, `text`, `model`.
+- Test schema: `id`, `text`.
+- `sample_submission.parquet`: `id`, `model`.
+- Dataset license shown on the competition data page: CC BY-SA 4.0.
+
+These are competition-page facts, not a substitute for inspecting the files mounted in a particular Kaggle session. Re-check current schema, paths, rules and license before submission or redistribution.
+
+## 4. Operational constraints
+
+- Competition input directory: `/kaggle/input/competitions/name-that-llm/`.
+- Expected output: `/kaggle/working/submission.parquet`.
+- Output columns, in order: `id`, `model`.
+- No runtime internet access.
+- Maximum notebook runtime: 9 hours on CPU or GPU.
+- Public/free external data and pretrained models may be considered only after checking competition rules, identity, provenance, license/terms and whether the exact artifact is available offline as a Kaggle input.
+
+## 5. Initial methodological hypothesis
+
+The initial working hypothesis is that short-text authorship signals can be learned from a combination of:
+- character n-grams, including punctuation and Unicode patterns;
+- word n-grams and recurring lexical constructions;
+- compact stylometric features such as length, sentence structure and punctuation frequencies;
+- optionally, pretrained text representations if validation proves they add value.
+
+This is a hypothesis to test, not a claim that any feature family will improve the leaderboard score.
+
+## 6. Non-goals and prohibited shortcuts
+
+- Do not train a language model from scratch for this small labeled dataset.
+- Do not use `prompt_id` as a predictive feature.
+- Do not rely on topic vocabulary or length alone.
+- Do not force test labels to match training class frequencies or an assumed one-of-each-model prompt structure.
+- Do not treat leaderboard probing as a replacement for grouped validation.
+- Do not add external data just because it is large. Confirm exact model identity and provenance first.
+
+## 7. Current state
+
+At creation of this brief, the repository instructions and workflow skill have been reviewed and consolidated. No new model experiment, training run, validation score, runtime measurement or Kaggle submission is claimed by this document.
+
+Use `docs/EXPERIMENT_PLAN.md` for the proposed sequence, `docs/EXPERIMENT_LOG.md` for measured results, and `docs/DEVELOPMENT_AUDIT.md` for the decision history.

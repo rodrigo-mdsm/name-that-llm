@@ -48,11 +48,17 @@
 secrets.*
 credentials.*
 
-# Private agent instructions and skills; keep out of the public repository
+# Keep private agent instructions and skills out; allowlist project guidance below
 /AGENT.md
-/AGENTS.md
 /SKILL.md
 /.agents/
+!/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/name-that-llm/
+/.agents/skills/name-that-llm/*
+!/.agents/skills/name-that-llm/SKILL.md
 
 # Python caches and local environments
 __pycache__/

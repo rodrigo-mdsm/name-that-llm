@@ -1,43 +1,72 @@
-# Name That LLM
+# Name That LLM — Codex project documentation pack
 
-A portfolio project for the Kaggle competition **Name That LLM – Identify the Model Behind the Text**.
+This pack consolidates the supplied `AGENTS.md` and `SKILL.md`, then adds the project reference documents needed to guide and audit development.
 
-## Objective
+## Install into the project
 
-The competition asks participants to identify which of 18 language models produced each anonymous text passage. The examples are authentic, self-contained responses to prompts on varied topics, including philosophy, science, mathematics, computer science, and creative writing. The challenge is to recognize stylistic patterns across unseen prompts and passages of varying lengths.
+Copy the contents of this folder into the root of the existing `name-that-llm` repository. Merge carefully; do not overwrite unrelated project files.
 
-## Evaluation
+Final recommended layout:
 
-Predictions are scored using **balanced accuracy**: the recall for each model is calculated, then averaged across all classes. This gives every model equal weight even when the number of examples per model differs. The public leaderboard may use a different model mix from the private leaderboard, which determines final placement.
+```text
+name-that-llm/
+├── AGENTS.md
+├── .agents/
+│   └── skills/
+│       └── name-that-llm/
+│           └── SKILL.md
+├── docs/
+│   ├── PROJECT_BRIEF.md
+│   ├── EXPERIMENT_PLAN.md
+│   ├── EXPERIMENT_LOG.md
+│   ├── DEVELOPMENT_AUDIT.md
+│   └── PROMPTS.md
+├── src/
+├── notebooks/
+├── tests/
+└── ...
+```
 
-## Target models
+If the repository already has an `AGENTS.md`, compare and merge rather than blindly replacing it. This pack was prepared from the two supplied files, not from a complete checkout of the user's repository.
 
-The competition accepts these 18 labels:
+## Which files should Codex consult?
 
-- OpenAI: `gpt-5.5`, `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-6-astra`
-- Google: `gemini-3.1-pro-preview`, `gemini-3.6-flash`, `gemini-3.7-flash`, `gemini-3.8-flash`
-- Anthropic: `claude-fable-5`, `claude-opus-4-6`, `claude-opus-4-8`, `claude-opus-5`, `claude-sonnet-5`
-- Qwen: `qwen3.8-max`
-- ZAI: `glm-5.3`, `glm-5.3-flash`
-- Moonshot AI: `kimi-k3`
+| File | Purpose | When to read |
+|---|---|---|
+| `AGENTS.md` | Stable repository rules, exact labels, safety and submission contract | Codex reads applicable AGENTS instructions as repository guidance |
+| `.agents/skills/name-that-llm/SKILL.md` | Reusable competition workflow | For dataset/model/validation/submission work; invoke with `$name-that-llm` when useful |
+| `docs/PROJECT_BRIEF.md` | Verified competition context and constraints | When project facts, schemas, labels, paths or rules matter |
+| `docs/EXPERIMENT_PLAN.md` | Proposed experiment sequence | Before starting or reprioritizing experiments |
+| `docs/EXPERIMENT_LOG.md` | Measured model experiment results | Before comparing or replacing a baseline |
+| `docs/DEVELOPMENT_AUDIT.md` | Decisions, rationale, techniques, changes and evidence | Before material methodological/architectural/data decisions; update after them |
+| `docs/PROMPTS.md` | Copyable task prompts for the developer | When starting a familiar Codex task |
 
-## Submission format
+Do **not** ask Codex to read every document on every edit. The root instructions route the agent to the relevant reference only; this is deliberate context/token control.
 
-This is a Kaggle notebook competition. A submission must produce `submission.parquet` with `id` and `model` columns, containing exactly one valid prediction for each `id`, with no missing or duplicate values. The scoring environment has no internet access, and notebook runtime is limited to nine hours on either CPU or GPU. External data and pretrained models are allowed subject to the organizer's access, cost, and licensing requirements.
+## GitHub policy
 
-## Relevant rules
+Recommended to commit all files in this pack:
+- `AGENTS.md`
+- `.agents/skills/name-that-llm/SKILL.md`
+- all five files under `docs/`
+- this `README.md`
 
-- Up to five submissions per day and up to two final submissions for judging.
-- Teams may have up to five members.
-- Competition data may only be used as permitted by the rules. Do not redistribute the data or include competition data files or examples in this repository.
-- Winning solutions must be released under an Open Source Initiative-approved license that permits commercial use. Winners must also provide the code and documentation needed to reproduce their solution.
+They are project instructions and development records, not the competition dataset itself. They make the workflow reproducible for future contributors.
 
-See the [official competition rules](https://www.kaggle.com/competitions/name-that-llm/rules) and [competition overview](https://www.kaggle.com/competitions/name-that-llm/overview) for the current terms and timeline.
+Do not commit competition CSVs, `data.zip`, private notebooks/outputs, generated OOF arrays, caches, large model checkpoints, credentials or API tokens by default. Check Kaggle rules and third-party licenses before redistributing external datasets or model artifacts. The competition data page lists CC BY-SA 4.0; that does not cover unrelated resources.
 
-## Prizes
+## How to start
 
-Each of the top ten entries is eligible for a $5,000 prize, for a total prize pool of $50,000, subject to the official rules and eligibility verification.
+1. Inspect the existing repository and merge these files into the layout above.
+2. Review `AGENTS.md` and `docs/PROJECT_BRIEF.md`.
+3. Open Codex at the repository root.
+4. Start with the read-only audit prompt in `docs/PROMPTS.md`.
+5. Review the diagnosis before authorizing code changes.
+6. Execute one approved experiment at a time. Record metrics in `EXPERIMENT_LOG.md` and durable decisions in `DEVELOPMENT_AUDIT.md`.
 
-## Repository contents
+## Important distinction
 
-This repository is intended to document the solution approach and code. Competition data, generated submissions, and other local artifacts should not be published here.
+- `EXPERIMENT_LOG.md` answers: **What did we run, with which configuration, and what measured result did it produce?**
+- `DEVELOPMENT_AUDIT.md` answers: **Why did we choose this approach, what alternatives did we consider, what changed, who approved it, and what evidence supports the choice?**
+
+Never use the audit or plan as proof that code ran. Only measured logs, artifacts and executed verification support that claim.
