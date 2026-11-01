@@ -40,9 +40,11 @@ Run controlled comparisons on identical folds:
 
 1. Character TF-IDF + Logistic Regression. **Completed as EXP-001.**
 2. Word TF-IDF + Logistic Regression. **Completed as EXP-002:** mean fold balanced accuracy 0.270779 versus EXP-001's 0.300766; pooled OOF balanced accuracy 0.270758 versus 0.300768; OOF macro F1 0.248961 versus 0.284974. EXP-002 underperformed overall in standalone validation, although some individual class recalls improved (including Gemini 3.1 Pro Preview, Gemini 3.6 Flash, Gemini 3.8 Flash, and GPT 5.6 Terra). See `docs/EXPERIMENT_LOG.md` for exact values and artifacts.
-3. Character + word TF-IDF + Logistic Regression.
-4. Character + word TF-IDF + LinearSVC.
-5. Sensible regularization, n-gram range, `min_df`, feature cap and class-weight ablations.
+3. Character + word TF-IDF + Logistic Regression. **Completed as EXP-003:** mean fold balanced accuracy 0.296679, pooled OOF balanced accuracy 0.296684, and macro F1 0.275808. It underperformed EXP-001 overall (mean fold BA 0.300766), but outperformed EXP-002 (mean fold BA 0.270779); some class recalls improved over EXP-001. OOF comparison found 123 rows corrected from EXP-001 errors and 134 EXP-001-correct rows missed by EXP-003. EXP-001 remains the strongest standalone baseline by mean fold balanced accuracy. See `docs/EXPERIMENT_LOG.md` for fold scores, per-class recalls, vocabulary sizes, error-overlap counts, runtime, and artifacts.
+4. Character + word TF-IDF + LinearSVC. **Pending as EXP-004.**
+5. Sensible regularization, n-gram range, `min_df`, feature cap and class-weight ablations. **Pending.**
+
+Phase 2 remains in progress; EXP-004 and the planned ablations have not been run. EXP-003 is completed, but it does not close the phase's remaining comparisons.
 
 Keep raw text for at least one branch. Do not globally lowercase or remove Unicode punctuation before measuring its effect. Fit vectorizers inside each training fold.
 

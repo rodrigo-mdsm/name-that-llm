@@ -19,6 +19,7 @@ This file stores **measured experiment results**, not hypotheses or undocumented
 |---|---|---|---|---:|---|---|---|---|
 | EXP-001 | 2026-10-31 | Character TF-IDF + Logistic Regression baseline | 5-fold StratifiedGroupKFold, prompt-disjoint, seed 42 | 0.300766 | 0.289017, 0.316667, 0.294444, 0.309259, 0.294444 | 70.65 s | Completed | `outputs/exp001/metrics.json`; `outputs/exp001/oof_predictions.csv` |
 | EXP-002 | 2026-11-01 | Word TF-IDF + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.270779 | 0.263155, 0.261111, 0.279630, 0.290741, 0.259259 | 10.05 s | Completed | `outputs/exp002/metrics.json`; `outputs/exp002/oof_predictions.csv` |
+| EXP-003 | 2026-11-01 | Character + word TF-IDF + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.296679438 | 0.285249, 0.309259, 0.283333, 0.305556, 0.300000 | 85.648 s | Completed | `outputs/exp003/metrics.json`; `outputs/exp003/oof_predictions.csv` |
 
 ## Experiment record template
 
@@ -72,6 +73,35 @@ Copy this block for each experiment.
 - **Decision:** Retain EXP-002 as a measured comparison. Do not replace EXP-001 based on this result.
 - **Related audit entry:** No separate durable methodological decision was made; EXP-002 followed the approved plan.
 - **Limitations / next experiment:** Default word tokenization does not represent punctuation and drops one-character tokens; the character baseline remains the comparison for those patterns. Local runtime and unmeasured memory do not establish Kaggle resource use.
+
+### EXP-003 — Character + Word TF-IDF + Logistic Regression
+
+- **Date/time:** 2026-11-01; local execution environment.
+- **Status:** completed.
+- **Hypothesis:** Character and word n-grams may capture complementary authorship signals and improve classification over either representation alone.
+- **Baselines being compared:** EXP-001 character TF-IDF and EXP-002 word TF-IDF, both with Logistic Regression.
+- **Data source and scope:** Official local training data only (`data/train.csv`), 2,699 rows. Competition test data was not read by the runner.
+- **Feature representation:** Sparse `FeatureUnion` with two raw-text branches. Character: `TfidfVectorizer(analyzer="char", ngram_range=(2, 5), lowercase=False, strip_accents=None, sublinear_tf=True, norm="l2")`. Word: `TfidfVectorizer(analyzer="word", ngram_range=(1, 2), lowercase=False, strip_accents=None, min_df=2, max_features=None, sublinear_tf=True, norm="l2")`, using default scikit-learn word tokenization. `transformer_weights=None`; an overall row-wise `Normalizer(norm="l2")` followed the concatenation.
+- **Classifier / architecture:** `LogisticRegression(C=1.0, max_iter=2000, solver="lbfgs", class_weight="balanced")`.
+- **Preprocessing:** A fresh pipeline was fitted separately per fold. Both vectorizers learned their vocabularies and IDF values from that fold's training texts only. Each branch normalized its own TF-IDF rows; the final stateless row normalizer returned the concatenated representation to unit L2 norm without changing the equal relative branch scale.
+- **Validation:** Reused `reports/validation_folds_5_seed42.csv` and its provenance sidecar unchanged. Five-fold `StratifiedGroupKFold`, `model` target, `prompt_id` group, seed 42. Each validation fold held out 30 prompts, contained all 18 labels, and had zero group overlap. The provenance loader checked the fold CSV checksum and source fingerprint recorded in `reports/validation_folds_5_seed42.json`; this checksum and fingerprint are maintained in that separate sidecar, not duplicated in `outputs/exp003/metrics.json`.
+- **Metrics:**
+  - Fold balanced accuracy: 0.285249042, 0.309259259, 0.283333333, 0.305555556, 0.300000000.
+  - Mean fold balanced accuracy: **0.296679438**; sample standard deviation: **0.011798686**.
+  - Overall OOF balanced accuracy: **0.296684067**.
+  - Overall OOF macro F1: **0.275808130**.
+  - Per-class OOF recall: `gpt-5.5` 0.200000; `gpt-5.6-luna` 0.293333; `gpt-5.6-sol` 0.126667; `gpt-5.6-terra` 0.180000; `gpt-6-astra` 0.466667; `gemini-3.1-pro-preview` 0.680000; `gemini-3.6-flash` 0.393333; `gemini-3.7-flash` 0.453333; `gemini-3.8-flash` 0.253333; `claude-fable-5` 0.046980; `claude-opus-4-6` 0.353333; `claude-opus-4-8` 0.160000; `claude-opus-5` 0.760000; `claude-sonnet-5` 0.213333; `qwen3.8-max` 0.246667; `glm-5.3` 0.120000; `glm-5.3-flash` 0.066667; `kimi-k3` 0.326667.
+  - The complete per-fold and pooled confusion matrices are saved in `outputs/exp003/metrics.json`.
+- **Error overlap:** Against EXP-001, EXP-003 correctly classified 123 rows EXP-001 missed, while it missed 134 rows EXP-001 classified correctly. Against EXP-002, it corrected 195 rows EXP-002 missed and missed 125 rows EXP-002 classified correctly. These are OOF row counts, aligned by ID and fold; earlier predictions were not used as training features.
+- **Runtime / memory / hardware:** **85.648 seconds** for the experiment evaluation interval recorded by the runner. The timer starts after training-data and fold loading and stops before OOF DataFrame construction and artifact serialization; this is not end-to-end CLI runtime. Peak memory was not measured. This local runtime is not a Kaggle runtime measurement.
+- **Vocabulary sizes by fold:** Fold 0 char 171,854 / word 40,610; fold 1 char 172,209 / word 40,536; fold 2 char 171,567 / word 40,166; fold 3 char 170,530 / word 40,425; fold 4 char 172,700 / word 40,570.
+- **Package versions:** Python 3.12.8, NumPy 2.4.6, pandas 2.3.3, scikit-learn 1.9.0.
+- **Artifacts:** `outputs/exp003/oof_predictions.csv` (2,699 aligned rows and 18 probability columns) and `outputs/exp003/metrics.json`. Both are ignored by Git under `/outputs/`.
+- **Result:** EXP-003 underperformed EXP-001 in standalone validation: mean fold balanced accuracy 0.296679438 versus 0.300766284, pooled OOF balanced accuracy 0.296684067 versus 0.300768084, and macro F1 0.275808130 versus 0.284974099. It outperformed EXP-002 on these three metrics (mean fold balanced accuracy 0.270779055, pooled OOF balanced accuracy 0.270758141, macro F1 0.248961378). Some class recalls improved relative to EXP-001, including `claude-opus-5` (0.700000 to 0.760000), `gemini-3.1-pro-preview` (0.633333 to 0.680000), and `kimi-k3` (0.306667 to 0.326667); other recalls declined. The observed row-level error corrections were not enough to exceed EXP-001's aggregate balanced accuracy. No leaderboard or hidden-test performance is claimed.
+- **Independent review:** Approved with minor issues. The review found no critical, high, or medium severity issues. It confirmed the reported metrics, OOF alignment, error-overlap counts, and repository integrity. The two low-severity reproducibility clarifications are recorded above: runtime interval scope and separately maintained fold provenance.
+- **Decision:** Retain EXP-003 as a measured complementary-feature comparison. EXP-001 remains the best standalone experiment by mean fold balanced accuracy.
+- **Related audit entry:** No separate durable decision was made; the normalization and branch configuration were experiment-specific and followed the approved plan.
+- **Limitations / next experiment:** Peak memory was not measured. The local run does not establish offline Kaggle resource use. EXP-003 does not replace EXP-001 on grouped-validation evidence.
 
 ## Current baseline
 
