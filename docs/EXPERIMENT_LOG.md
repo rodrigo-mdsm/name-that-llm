@@ -20,6 +20,7 @@ This file stores **measured experiment results**, not hypotheses or undocumented
 | EXP-001 | 2026-10-31 | Character TF-IDF + Logistic Regression baseline | 5-fold StratifiedGroupKFold, prompt-disjoint, seed 42 | 0.300766 | 0.289017, 0.316667, 0.294444, 0.309259, 0.294444 | 70.65 s | Completed | `outputs/exp001/metrics.json`; `outputs/exp001/oof_predictions.csv` |
 | EXP-002 | 2026-11-01 | Word TF-IDF + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.270779 | 0.263155, 0.261111, 0.279630, 0.290741, 0.259259 | 10.05 s | Completed | `outputs/exp002/metrics.json`; `outputs/exp002/oof_predictions.csv` |
 | EXP-003 | 2026-11-01 | Character + word TF-IDF + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.296679438 | 0.285249, 0.309259, 0.283333, 0.305556, 0.300000 | 85.648 s | Completed | `outputs/exp003/metrics.json`; `outputs/exp003/oof_predictions.csv` |
+| EXP-004 | 2026-11-01 | Character + word TF-IDF + LinearSVC | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.313346105 | 0.301916, 0.311111, 0.316667, 0.322222, 0.314815 | 50.809 s | Completed | `outputs/exp004/metrics.json`; `outputs/exp004/oof_predictions.csv` |
 
 ## Experiment record template
 
@@ -102,6 +103,34 @@ Copy this block for each experiment.
 - **Decision:** Retain EXP-003 as a measured complementary-feature comparison. EXP-001 remains the best standalone experiment by mean fold balanced accuracy.
 - **Related audit entry:** No separate durable decision was made; the normalization and branch configuration were experiment-specific and followed the approved plan.
 - **Limitations / next experiment:** Peak memory was not measured. The local run does not establish offline Kaggle resource use. EXP-003 does not replace EXP-001 on grouped-validation evidence.
+
+### EXP-004 — Character + Word TF-IDF + LinearSVC
+
+- **Date/time:** 2026-11-01; local execution environment.
+- **Status:** completed.
+- **Hypothesis:** Replacing Logistic Regression with a linear support vector classifier on the combined sparse character and word representation may improve prompt-disjoint authorship attribution.
+- **Baselines being compared:** EXP-001 character TF-IDF + Logistic Regression, EXP-002 word TF-IDF + Logistic Regression, and EXP-003 combined TF-IDF + Logistic Regression.
+- **Data source and scope:** Official local training data only (`data/train.csv`), 2,699 rows. Competition test data was not read or used.
+- **Feature representation:** Sparse `FeatureUnion`, with no branch weights, followed by row-wise `Normalizer(norm="l2")`. Character branch matches EXP-001 (`analyzer="char"`, `(2, 5)`, `lowercase=False`, `strip_accents=None`, `sublinear_tf=True`, `norm="l2"`). Word branch matches EXP-002 (`analyzer="word"`, `(1, 2)`, `lowercase=False`, `strip_accents=None`, `min_df=2`, `max_features=None`, `sublinear_tf=True`, `norm="l2"`, default tokenization). The final combined representation remained sparse.
+- **Classifier / architecture:** `LinearSVC(C=1.0, class_weight="balanced", penalty="l2", loss="squared_hinge", dual=True, tol=1e-4, multi_class="ovr", fit_intercept=True, intercept_scaling=1.0, max_iter=10000, random_state=42)`.
+- **Preprocessing:** A fresh pipeline was fitted separately per fold using only that fold's training texts. Both TF-IDF vocabulary and IDF were fit within the fold. No text preprocessing was added. OOF outputs contain raw, uncalibrated `decision__{label}` scores, not probabilities; columns follow the canonical 18-label order and predictions are aligned to IDs and saved folds.
+- **Validation:** Reused `reports/validation_folds_5_seed42.csv` unchanged through the provenance-checking loader, with the separate provenance sidecar `reports/validation_folds_5_seed42.json`. Five-fold `StratifiedGroupKFold`, `model` target, `prompt_id` grouping, seed 42; each fold was prompt-disjoint and represented the expected 18 classes. The fold CSV and sidecar were not modified.
+- **Metrics:**
+  - Fold balanced accuracy: 0.301915709, 0.311111111, 0.316666667, 0.322222222, 0.314814815.
+  - Mean fold balanced accuracy: **0.313346105**; sample standard deviation: **0.007543505**.
+  - Overall OOF balanced accuracy: **0.313353219**.
+  - Overall OOF macro F1: **0.297933130**.
+  - Per-class OOF recall and pooled confusion matrix are saved in `outputs/exp004/metrics.json`.
+- **Convergence:** `n_iter_` was 24 for each of the five folds. The runner captured and reported convergence warnings; there were **zero warnings**. No hyperparameters were changed during execution.
+- **Error overlap:** Against EXP-001, EXP-004 corrected 206 rows that EXP-001 missed and missed 172 rows EXP-001 classified correctly. Against EXP-002, it corrected 241 rows that EXP-002 missed and missed 126 rows EXP-002 classified correctly. Against EXP-003, it corrected 154 rows EXP-003 missed and missed 109 rows EXP-003 classified correctly. Row comparisons were aligned by ID, true label, and fold.
+- **Runtime / memory / hardware:** **50.809 seconds** for the experiment evaluation interval, excluding initial data/fold loading and artifact serialization; this is not end-to-end CLI runtime. Peak memory was not measured. This local runtime does not establish Kaggle runtime.
+- **Vocabulary sizes by fold:** Fold 0 char 171,854 / word 40,610; fold 1 char 172,209 / word 40,536; fold 2 char 171,567 / word 40,166; fold 3 char 170,530 / word 40,425; fold 4 char 172,700 / word 40,570.
+- **Package versions:** Python 3.12.8, NumPy 2.4.6, pandas 2.3.3, scikit-learn 1.9.0.
+- **Artifacts:** `outputs/exp004/oof_predictions.csv` (2,699 rows with predictions and 18 canonically ordered decision-score columns) and `outputs/exp004/metrics.json`. The OOF schema stores decision scores rather than probabilities because `LinearSVC` does not provide probabilities. Fold provenance checksum and source fingerprint are maintained in the separate validation sidecar and checked by the provenance loader; `metrics.json` does not independently contain the full provenance information.
+- **Result:** EXP-004 achieved higher mean fold balanced accuracy than EXP-001 (0.313346105 vs. 0.300766284), EXP-002 (0.270779055), and EXP-003 (0.296679438) on the shared grouped folds. Pooled OOF balanced accuracy was 0.313353219 and macro F1 was 0.297933130. This is measured validation evidence only; it does not establish statistical significance, leaderboard performance, or hidden-test performance.
+- **Decision:** Retain EXP-004 as the strongest measured candidate by mean fold balanced accuracy so far; keep EXP-001 as the single-branch character baseline/reference.
+- **Related audit entry:** No separate durable methodological decision was made; EXP-004 followed the approved experiment plan.
+- **Limitations / next experiment:** Peak memory was not measured. Decision scores are uncalibrated and must not be treated as probabilities. Local runtime does not establish offline Kaggle resource use. Continue with planned controlled ablations; do not infer test performance from this validation run.
 
 ## Current baseline
 
