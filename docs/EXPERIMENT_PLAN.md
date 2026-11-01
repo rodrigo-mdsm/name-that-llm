@@ -38,8 +38,8 @@
 
 Run controlled comparisons on identical folds:
 
-1. Character TF-IDF + Logistic Regression.
-2. Word TF-IDF + Logistic Regression.
+1. Character TF-IDF + Logistic Regression. **Completed as EXP-001.**
+2. Word TF-IDF + Logistic Regression. **Completed as EXP-002:** mean fold balanced accuracy 0.270779 versus EXP-001's 0.300766; pooled OOF balanced accuracy 0.270758 versus 0.300768; OOF macro F1 0.248961 versus 0.284974. EXP-002 underperformed overall in standalone validation, although some individual class recalls improved (including Gemini 3.1 Pro Preview, Gemini 3.6 Flash, Gemini 3.8 Flash, and GPT 5.6 Terra). See `docs/EXPERIMENT_LOG.md` for exact values and artifacts.
 3. Character + word TF-IDF + Logistic Regression.
 4. Character + word TF-IDF + LinearSVC.
 5. Sensible regularization, n-gram range, `min_df`, feature cap and class-weight ablations.
