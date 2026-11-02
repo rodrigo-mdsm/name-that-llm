@@ -21,6 +21,7 @@ This file stores **measured experiment results**, not hypotheses or undocumented
 | EXP-002 | 2026-11-01 | Word TF-IDF + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.270779 | 0.263155, 0.261111, 0.279630, 0.290741, 0.259259 | 10.05 s | Completed | `outputs/exp002/metrics.json`; `outputs/exp002/oof_predictions.csv` |
 | EXP-003 | 2026-11-01 | Character + word TF-IDF + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.296679438 | 0.285249, 0.309259, 0.283333, 0.305556, 0.300000 | 85.648 s | Completed | `outputs/exp003/metrics.json`; `outputs/exp003/oof_predictions.csv` |
 | EXP-004 | 2026-11-01 | Character + word TF-IDF + LinearSVC | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.313346105 | 0.301916, 0.311111, 0.316667, 0.322222, 0.314815 | 50.809 s | Completed | `outputs/exp004/metrics.json`; `outputs/exp004/oof_predictions.csv` |
+| EXP-005 | 2026-11-02 | Controlled TF-IDF and LinearSVC ablations (EXP-004 reference + 9 variants) | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | Best candidate: 0.317420179 (`word_min_df_1`) | See EXP-005 record | 514.520 s batch wall time | Completed; independently reviewed | `outputs/exp005/run_manifest.json`; per-configuration OOF and metrics under `outputs/exp005/` |
 
 ## Experiment record template
 
@@ -131,6 +132,71 @@ Copy this block for each experiment.
 - **Decision:** Retain EXP-004 as the strongest measured candidate by mean fold balanced accuracy so far; keep EXP-001 as the single-branch character baseline/reference.
 - **Related audit entry:** No separate durable methodological decision was made; EXP-004 followed the approved experiment plan.
 - **Limitations / next experiment:** Peak memory was not measured. Decision scores are uncalibrated and must not be treated as probabilities. Local runtime does not establish offline Kaggle resource use. Continue with planned controlled ablations; do not infer test performance from this validation run.
+
+### EXP-005 — Controlled TF-IDF and LinearSVC ablations
+
+- **Date/time:** 2026-11-02; local Windows execution environment.
+- **Status:** completed; independent review verdict **APPROVED WITH MINOR ISSUES**. The reviewer found no critical, high, or medium severity issues.
+- **Hypothesis:** Controlled changes to LinearSVC regularization, character/word n-grams, word `min_df`, character vocabulary cap, and class weighting may improve the EXP-004 combined sparse-text reference.
+- **Baseline being compared:** Exact EXP-004 combined character + word TF-IDF with LinearSVC rerun first as `ref_exp004`.
+- **Data source and scope:** `data/train.csv` (2,699 training rows) only. Competition test data was not loaded. All ten configurations used the canonical persisted five folds and the provenance-checking loader.
+- **Shared configuration:** Sparse `FeatureUnion` of character and word TF-IDF, no branch weights, row-wise final L2 normalization, then `LinearSVC`. The unchanged EXP-004 branches use character `(2, 5)` and word `(1, 2)` with `min_df=2`; the classifier is `C=1.0`, `class_weight="balanced"`, `penalty="l2"`, `loss="squared_hinge"`, `dual=True`, `tol=1e-4`, `multi_class="ovr"`, `fit_intercept=True`, `intercept_scaling=1.0`, `max_iter=10000`, `random_state=42`. Each candidate changes only its named factor:
+
+  | Configuration | Single change from reference |
+  |---|---|
+  | `ref_exp004` | No change; exact EXP-004 configuration |
+  | `svc_c_0p1` | `LinearSVC(C=0.1)` |
+  | `svc_c_10` | `LinearSVC(C=10.0)` |
+  | `char_ngram_2_4` | Character `ngram_range=(2, 4)` |
+  | `char_ngram_3_5` | Character `ngram_range=(3, 5)` |
+  | `word_ngram_1_1` | Word `ngram_range=(1, 1)` |
+  | `word_min_df_1` | Word `min_df=1` |
+  | `word_min_df_3` | Word `min_df=3` |
+  | `char_max_features_100k` | Character `max_features=100000` |
+  | `svc_unweighted` | `LinearSVC(class_weight=None)` |
+
+- **Preprocessing and OOF:** A fresh pipeline and both vectorizers were fit inside each fold using that fold's training texts only. The outputs contain one row per training ID and fold-aligned `decision__{label}` scores in canonical label order. Scores are uncalibrated decision values, not probabilities.
+- **Validation:** Five-fold `StratifiedGroupKFold`, `model` target, `prompt_id` groups, seed 42. The same saved assignments and provenance sidecar used by EXP-001–004 were reused without regeneration. The runner's EXP-004 reference gate passed: 2,699 row identities, true labels, predictions and fold assignments matched; decision scores matched with `rtol=1e-10`, `atol=1e-12`; recorded metrics matched. Independent review confirmed the reference decision-score maximum absolute difference was 0.0.
+- **Metrics:** The table reports fold balanced accuracy in fold order 0–4, mean fold balanced accuracy, sample standard deviation, pooled OOF balanced accuracy and pooled OOF macro F1. These values were independently recalculated from saved OOF predictions and matched `metrics.json`.
+
+  | Configuration | Fold balanced accuracy (0–4) | Mean | Sample SD | Pooled OOF BA | OOF Macro F1 |
+  |---|---|---:|---:|---:|---:|
+  | `ref_exp004` | 0.301915709, 0.311111111, 0.316666667, 0.322222222, 0.314814815 | 0.313346105 | 0.007543505 | 0.313353219 | 0.297933130 |
+  | `svc_c_0p1` | 0.296360153, 0.309259259, 0.294444444, 0.311111111, 0.283333333 | 0.298901660 | 0.011456978 | 0.298901317 | 0.276055573 |
+  | `svc_c_10` | 0.289016603, 0.305555556, 0.311111111, 0.312962963, 0.316666667 | 0.307062580 | 0.010855552 | 0.307059408 | 0.294919091 |
+  | `char_ngram_2_4` | 0.313026820, 0.324074074, 0.316666667, 0.307407407, 0.309259259 | 0.314086845 | 0.006622770 | 0.314101417 | 0.300629523 |
+  | `char_ngram_3_5` | 0.296360153, 0.301851852, 0.303703704, 0.309259259, 0.311111111 | 0.304457216 | 0.005921403 | 0.304461844 | 0.288969143 |
+  | `word_ngram_1_1` | 0.303767561, 0.311111111, 0.320370370, 0.301851852, 0.320370370 | 0.311494253 | 0.008809021 | 0.311508824 | 0.299157739 |
+  | `word_min_df_1` | 0.298212005, 0.322222222, 0.325925926, 0.322222222, 0.318518519 | **0.317420179** | 0.011052457 | **0.317432264** | **0.301315168** |
+  | `word_min_df_3` | 0.294508301, 0.303703704, 0.307407407, 0.309259259, 0.316666667 | 0.306309068 | 0.008112272 | 0.306311211 | 0.291949145 |
+  | `char_max_features_100k` | 0.303767561, 0.311111111, 0.316666667, 0.312962963, 0.320370370 | 0.312975734 | 0.006256418 | 0.312985334 | 0.297894592 |
+  | `svc_unweighted` | 0.301915709, 0.311111111, 0.316666667, 0.322222222, 0.314814815 | 0.313346105 | 0.007543505 | 0.313353219 | 0.297912742 |
+
+- **Per-class recall and confusion:** Each configuration's canonical 18-class pooled and fold recalls and confusion matrices are recorded in its `metrics.json`. The independent review recalculated pooled per-class recall and confusion matrices from OOF predictions and confirmed agreement. No class distribution correction was applied.
+- **Runtime and memory:** The successful batch manifest reports 514.520 seconds total wall time for the ten sequential configuration workers, under the approved 30-minute budget. `evaluation_seconds` below is the measured model-evaluation interval for each worker, not end-to-end CLI time. Process memory was measured by the Windows supervisor using `psutil==7.2.2`: it samples the Python worker and live descendants' aggregate current working set (`wset`) every 100 ms. “Peak sampled WSS” is the maximum sampled aggregate in MiB. “Peak sum upper bound” is the sum of each observed process's OS-reported `peak_wset` values in MiB; it is not a simultaneous aggregate peak. These are process-tree working-set measurements, not total system memory consumption.
+
+  | Configuration | Evaluation seconds | Peak sampled WSS (MiB) | Sum of individual process peaks upper bound (MiB) |
+  |---|---:|---:|---:|
+  | `ref_exp004` | 43.311 | 409.016 | 413.918 |
+  | `svc_c_0p1` | 40.078 | 407.754 | 420.297 |
+  | `svc_c_10` | 62.261 | 405.355 | 410.672 |
+  | `char_ngram_2_4` | 36.176 | 310.535 | 318.719 |
+  | `char_ngram_3_5` | 50.893 | 391.703 | 393.836 |
+  | `word_ngram_1_1` | 48.845 | 379.441 | 386.758 |
+  | `word_min_df_1` | 53.527 | 467.914 | 469.559 |
+  | `word_min_df_3` | 47.666 | 399.000 | 406.656 |
+  | `char_max_features_100k` | 51.091 | 373.078 | 395.547 |
+  | `svc_unweighted` | 54.601 | 409.184 | 414.500 |
+
+- **Convergence and iterations:** No convergence warnings were captured in any fold (0 total across 50 fits). `n_iter_` by folds 0–4: `ref_exp004` 24,24,24,24,24; `svc_c_0p1` 11,11,11,11,11; `svc_c_10` 41,42,42,41,41; `char_ngram_2_4` 26,26,25,25,26; `char_ngram_3_5` 24,24,24,24,24; `word_ngram_1_1` 26,26,26,26,26; `word_min_df_1` 22,22,22,22,22; `word_min_df_3` 26,25,25,25,25; `char_max_features_100k` 25,24,25,24,25; `svc_unweighted` 24,24,24,24,24.
+- **Independent review and metric verification:** Verdict **APPROVED WITH MINOR ISSUES**. No critical, high, or medium severity issues were found. The review independently checked OOF coverage, label and fold alignment, finite decision scores, metrics, EXP-004 reference equivalence and configuration comparisons. One `svc_unweighted` row has a changed wrong prediction versus the reference; correctness, balanced accuracy and per-class recall are unchanged, while macro F1 differs slightly. The review identified low-severity test gaps around full supervisor subprocess/timeout integration and actual Windows memory sampling; details are recorded in the audit.
+- **Result and comparison:** `word_min_df_1` is the best measured candidate so far by mean fold balanced accuracy (0.317420179) and also has the best pooled OOF balanced accuracy (0.317432264) and macro F1 (0.301315168) among this batch. It exceeds the EXP-004 reference's mean fold BA 0.313346105 on these shared validation folds. This is not a claim of statistical significance or hidden-test improvement. Nine variants were compared on the same folds, so selection bias is a limitation; one fold for `word_min_df_1` is below reference, and per-class recall changes are mixed. EXP-004 remains the reference baseline; `word_min_df_1` is a candidate, not the definitive competition model.
+- **First attempt:** An earlier supervisor attempt stopped after a bookkeeping `TypeError` after the reference worker completed. It is recorded separately under `outputs/exp005_attempt1/`; the successful run used the approved configuration and all ten configurations completed. The first attempt did not contribute to the successful result table.
+- **Package versions:** Python 3.12.8, NumPy 2.4.6, pandas 2.3.3, scikit-learn 1.9.0, psutil 7.2.2.
+- **Artifacts:** `outputs/exp005/run_manifest.json`, `outputs/exp005/comparison_summary.json`, and each configuration's `oof_predictions.csv` and `metrics.json` under `outputs/exp005/{configuration_id}/`. The manifest records all ten configurations completed, the reference check verified, batch wall time, memory metadata, and no convergence warnings. Outputs are ignored by Git.
+- **Decision:** Close the Phase 2 sparse-text baseline and controlled-ablation work. Keep EXP-004 as the reference baseline and `word_min_df_1` as the current best measured candidate for later assessment. Do not declare a final competition model or make a statistical-significance or hidden-test claim.
+- **Related audit entry:** AUD-008.
+- **Limitations / next experiment:** All comparisons share one five-fold validation protocol; trying nine configurations creates selection bias and does not support significance claims. The measured memory scope is sampled aggregate process working set and may miss transient peaks; it is not total system memory. Tests do not exercise the entire supervisor/Windows sampling lifecycle. Local runtime and memory do not establish Kaggle offline resource use. Proceed to Phase 3 as a planned next stage; retain the baseline and candidate distinctions.
 
 ## Current baseline
 
