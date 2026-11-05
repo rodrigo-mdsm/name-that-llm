@@ -87,6 +87,44 @@ def test_feature_matrix_is_text_only_fixed_order_and_30_columns() -> None:
     assert np.isfinite(matrix).all()
 
 
+def test_canonical_folds_match_provenance_without_modification() -> None:
+    fold_path = REPO_ROOT / "reports" / "validation_folds_5_seed42.csv"
+    metadata_path = fold_path.with_suffix(".json")
+    expected_hash = "8a50846bdc558ff49dffa4a0138ca9d92871df6237dd873f7d26aeacd11864de"
+    expected_source_fingerprint = (
+        "c4c2ef0ac11bf655ede2a7ef00bdf58a18c5b5f1b656a0f2c46c94b945f2dbc5"
+    )
+    original_bytes = fold_path.read_bytes()
+    original_metadata_bytes = metadata_path.read_bytes()
+    metadata = json.loads(original_metadata_bytes)
+    assignments = pd.read_csv(fold_path)
+
+    assert hashlib.sha256(original_bytes).hexdigest() == expected_hash
+    assert metadata["fold_csv_sha256"] == expected_hash
+    assert metadata["splitter"] == {
+        "name": "StratifiedGroupKFold",
+        "n_splits": 5,
+        "shuffle": True,
+        "random_state": 42,
+    }
+    assert metadata["target_column"] == "model"
+    assert metadata["grouping_column"] == "prompt_id"
+    assert metadata["source_data_fingerprint"] == expected_source_fingerprint
+    assert metadata["source_row_count"] == 2699
+    assert metadata["official_class_labels"] == list(TARGET_LABELS)
+    assert assignments.fold.nunique() == 5
+    assert assignments.fold.value_counts().sort_index().tolist() == [
+        539,
+        540,
+        540,
+        540,
+        540,
+    ]
+    assert assignments.id.is_unique
+    assert fold_path.read_bytes() == original_bytes
+    assert metadata_path.read_bytes() == original_metadata_bytes
+
+
 def test_fold_local_scaler_canonical_folds_oof_metrics_and_artifacts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -105,6 +143,19 @@ def test_fold_local_scaler_canonical_folds_oof_metrics_and_artifacts(
             return original_fit(scaler, values, y=y, sample_weight=sample_weight)
 
         monkeypatch.setattr(StandardScaler, "fit", recording_fit)
+        original_predict_proba = LogisticRegression.predict_proba
+        raw_probabilities_by_fold: list[tuple[np.ndarray, np.ndarray]] = []
+
+        def recording_predict_proba(classifier, values):
+            result = original_predict_proba(classifier, values)
+            raw_probabilities_by_fold.append(
+                (np.asarray(classifier.classes_).copy(), np.asarray(result).copy())
+            )
+            return result
+
+        monkeypatch.setattr(
+            LogisticRegression, "predict_proba", recording_predict_proba
+        )
         texts_seen: list[list[str]] = []
         original_extract = experiment_006.extract_feature_matrix
 
@@ -118,6 +169,7 @@ def test_fold_local_scaler_canonical_folds_oof_metrics_and_artifacts(
 
         assert texts_seen == [frame.text.tolist()]
         assert len(scaler_fit_matrices) == 5
+        assert len(raw_probabilities_by_fold) == 5
         for fold_number, (train_idx, valid_idx) in enumerate(splits):
             np.testing.assert_array_equal(
                 scaler_fit_matrices[fold_number], feature_matrix[train_idx]
@@ -137,6 +189,19 @@ def test_fold_local_scaler_canonical_folds_oof_metrics_and_artifacts(
         probabilities = oof[probability_columns].to_numpy()
         assert np.isfinite(probabilities).all()
         np.testing.assert_allclose(probabilities.sum(axis=1), 1.0, atol=1e-6)
+        for fold_number, (_, valid_idx) in enumerate(splits):
+            fitted_classes, raw_probabilities = raw_probabilities_by_fold[fold_number]
+            expected_aligned = np.zeros((len(valid_idx), len(TARGET_LABELS)))
+            class_to_column = {
+                label: column for column, label in enumerate(TARGET_LABELS)
+            }
+            for source_column, label in enumerate(fitted_classes):
+                expected_aligned[:, class_to_column[label]] = raw_probabilities[
+                    :, source_column
+                ]
+            np.testing.assert_allclose(
+                oof.loc[valid_idx, probability_columns].to_numpy(), expected_aligned
+            )
         assert metrics["validation"]["class_order"] == list(TARGET_LABELS)
         assert metrics["configuration"]["feature_names"] == list(FEATURE_NAMES)
         assert len(metrics["fold_metrics"]) == 5
