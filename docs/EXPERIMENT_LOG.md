@@ -22,6 +22,7 @@ This file stores **measured experiment results**, not hypotheses or undocumented
 | EXP-003 | 2026-11-01 | Character + word TF-IDF + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.296679438 | 0.285249, 0.309259, 0.283333, 0.305556, 0.300000 | 85.648 s | Completed | `outputs/exp003/metrics.json`; `outputs/exp003/oof_predictions.csv` |
 | EXP-004 | 2026-11-01 | Character + word TF-IDF + LinearSVC | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.313346105 | 0.301916, 0.311111, 0.316667, 0.322222, 0.314815 | 50.809 s | Completed | `outputs/exp004/metrics.json`; `outputs/exp004/oof_predictions.csv` |
 | EXP-005 | 2026-11-02 | Controlled TF-IDF and LinearSVC ablations (EXP-004 reference + 9 variants) | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | Best candidate: 0.317420179 (`word_min_df_1`) | See EXP-005 record | 514.520 s batch wall time | Completed; independently reviewed | `outputs/exp005/run_manifest.json`; per-configuration OOF and metrics under `outputs/exp005/` |
+| EXP-006 | 2026-11-04 | Numeric stylometric features + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.250383142 | 0.246360, 0.270370, 0.270370, 0.212963, 0.251852 | 1.978 s evaluation | Completed | `outputs/exp006/metrics.json`; `outputs/exp006/oof_predictions.csv` |
 
 ## Experiment record template
 
@@ -197,6 +198,33 @@ Copy this block for each experiment.
 - **Decision:** Close the Phase 2 sparse-text baseline and controlled-ablation work. Keep EXP-004 as the reference baseline and `word_min_df_1` as the current best measured candidate for later assessment. Do not declare a final competition model or make a statistical-significance or hidden-test claim.
 - **Related audit entry:** AUD-008.
 - **Limitations / next experiment:** All comparisons share one five-fold validation protocol; trying nine configurations creates selection bias and does not support significance claims. The measured memory scope is sampled aggregate process working set and may miss transient peaks; it is not total system memory. Tests do not exercise the entire supervisor/Windows sampling lifecycle. Local runtime and memory do not establish Kaggle offline resource use. Proceed to Phase 3 as a planned next stage; retain the baseline and candidate distinctions.
+
+### EXP-006 — Numeric stylometric features + Logistic Regression
+
+- **Date/time:** 2026-11-04 21:16 America/Sao_Paulo; local Windows execution environment.
+- **Status:** completed.
+- **Hypothesis:** The 30 deterministic numeric stylometric features may contain enough authorship signal to classify the 18 labels without a TF-IDF or raw-text predictive branch.
+- **Baseline being compared:** EXP-004 combined TF-IDF + LinearSVC reference and EXP-005 `word_min_df_1` candidate; this is a standalone numeric-feature assessment, not a tuned comparison.
+- **Data source and scope:** Official local training data only (`data/train.csv`), 2,699 rows. The runner reads the train path only; competition test data was not loaded.
+- **Feature representation:** `name_that_llm.stylometry.extract_feature_matrix` applied to the `text` column only; all 30 existing features in `FEATURE_NAMES` order, dense `float64`. No IDs, prompt IDs, labels, external NLP resources, feature selection, or dimensionality reduction were used to construct features.
+- **Classifier / architecture:** scikit-learn `Pipeline([("scaler", StandardScaler()), ("classifier", LogisticRegression(...))])`.
+- **Hyperparameters:** `StandardScaler()` defaults (`with_mean=True`, `with_std=True`); `LogisticRegression(C=1.0, max_iter=2000, solver="lbfgs", class_weight="balanced")`.
+- **Preprocessing:** Feature extraction is a deterministic passage-only transform and is computed once. The learned scaler is fitted independently by the pipeline inside each fold using that fold's training rows. No hyperparameter tuning or alternative classifiers were evaluated. Zero convergence warnings were observed.
+- **Validation:** Reused `reports/validation_folds_5_seed42.csv` with its provenance sidecar unchanged. Five-fold `StratifiedGroupKFold`, target `model`, groups `prompt_id`, seed 42. The existing provenance loader verified the fold file, source fingerprint, five folds, complete class representation and zero prompt overlap. Each training row received exactly one OOF prediction. Fold CSV SHA-256 before/after matched the canonical hash `8a50846bdc558ff49dffa4a0138ca9d92871df6237dd873f7d26aeacd11864de`.
+- **Metrics:**
+  - Fold balanced accuracy (0–4): 0.246360153, 0.270370370, 0.270370370, 0.212962963, 0.251851852.
+  - Mean fold balanced accuracy: **0.250383142**; sample standard deviation: **0.023545647**.
+  - Overall pooled OOF balanced accuracy: **0.250385285**.
+  - Overall pooled OOF macro F1: **0.231970114**.
+  - Per-class OOF recall: `gpt-5.5` 0.326667; `gpt-5.6-luna` 0.100000; `gpt-5.6-sol` 0.053333; `gpt-5.6-terra` 0.073333; `gpt-6-astra` 0.440000; `gemini-3.1-pro-preview` 0.666667; `gemini-3.6-flash` 0.280000; `gemini-3.7-flash` 0.320000; `gemini-3.8-flash` 0.233333; `claude-fable-5` 0.040268; `claude-opus-4-6` 0.360000; `claude-opus-4-8` 0.133333; `claude-opus-5` 0.366667; `claude-sonnet-5` 0.300000; `qwen3.8-max` 0.366667; `glm-5.3` 0.093333; `glm-5.3-flash` 0.166667; `kimi-k3` 0.186667.
+  - Confusion matrix, with the canonical 18-class order, is saved in `outputs/exp006/metrics.json` under `overall_oof.confusion_matrix`. Largest off-diagonal counts include `gemini-3.8-flash`→`gemini-3.7-flash` (37), `gemini-3.6-flash`→`gemini-3.7-flash` (35), `gemini-3.7-flash`→`gemini-3.8-flash` (32), and `kimi-k3`→`gpt-5.5` / `glm-5.3`→`claude-opus-5` (29 each).
+- **Runtime / memory / hardware:** Evaluation interval **1.978 seconds**, measured from feature extraction through the five-fold evaluation, excluding train CSV/fold loading and artifact serialization. Memory was not measured. Windows 11, Intel processor, 12 logical CPUs reported.
+- **Package versions:** Python 3.12.8, NumPy 2.4.6, pandas 2.3.3, scikit-learn 1.9.0.
+- **Artifacts:** `outputs/exp006/oof_predictions.csv` and `outputs/exp006/metrics.json`. OOF rows retain the established `id`, `prompt_id`, `fold`, `y_true`, `y_pred` columns followed by canonically ordered `prob__{label}` columns. Outputs are ignored by Git.
+- **Result:** EXP-006 completed with valid OOF coverage, finite probabilities, canonical class alignment and metrics. Its mean fold balanced accuracy (0.250383142) is below EXP-004 (0.313346105) and the EXP-005 `word_min_df_1` candidate (0.317420179) on the same persisted folds.
+- **Decision:** Record the numeric stylometric branch as a standalone negative result; do not select it as a standalone candidate. This does not rule out a later controlled combination with sparse text.
+- **Related audit entry:** None; this executed the already planned Phase 3 numeric-feature candidate without a change to durable validation or data-source policy.
+- **Limitations / next experiment:** Results come from one fixed grouped-validation protocol and do not establish statistical significance or hidden-test performance. Several class recalls remain very low; confusion among Gemini Flash siblings is prominent. Memory was not measured. Phase 3 remains open; EXP-007 is pending. A future combined-feature experiment must reuse the same folds and fit any learned preprocessing within each fold.
 
 ## Current baseline
 
