@@ -32,6 +32,7 @@ This is a decision and process audit. It complements (does not replace) `EXPERIM
 | AUD-005 | 2026-10-31 | Validation | Implemented reusable five-fold prompt-grouped split generation, persistence, validation checks and classification metrics | executed | `src/name_that_llm/validation.py`, `reports/validation_folds_5_seed42.csv`, `docs/VALIDATION.md`; 7 automated tests passed |
 | AUD-006 | 2026-10-31 | Validation / dependencies / repository hygiene | Verified the saved assignments, added content-bound fold provenance, pinned direct dependencies and expanded generated-file exclusions | executed | Temporary fold comparison, sidecar fingerprint/checksum, clean temporary venv and tests; details below |
 | AUD-007 | 2026-10-31 | Model / experiment | Executed the approved character TF-IDF + Logistic Regression OOF baseline | executed | `EXP-001` in `docs/EXPERIMENT_LOG.md`; runner and ignored OOF/metrics artifacts |
+| AUD-009 | 2026-11-04 | Model / features / validation | Executed EXP-007 as an unweighted three-branch union with fold-local learned preprocessing | executed | `EXP-007`; verified OOF/metrics artifacts under ignored `outputs/exp007/`; shared-fold and reference hashes unchanged |
 
 ## Initial source review
 
@@ -183,6 +184,24 @@ This is a decision and process audit. It complements (does not replace) `EXPERIM
 - **Risks / limitations:** Shared-fold selection bias; no significance or hidden-test conclusion; low-severity supervisor integration-test gap; sampled process memory may miss transient peaks and is not total system memory; full offline dependency installation remains unverified because the local package index lacked `pyarrow==26.0.0`; local measurements do not certify Kaggle offline resource use.
 - **Owner / approval:** User approved the EXP-005 nine-ablation design and memory-monitoring clarification; user requested documentation finalization after independent review.
 - **Supersedes / related entries:** Completes Phase 2 in `docs/EXPERIMENT_PLAN.md`; related to EXP-004 and EXP-005.
+
+## AUD-009 — EXP-007 TF-IDF and stylometric combination
+
+- **Date:** 2026-11-04
+- **Category:** model / features / validation
+- **Status:** executed
+- **Trigger / question:** Test whether adding the existing fixed 30 numeric stylometric features improves the selected EXP-005 `word_min_df_1` representation on the approved prompt-disjoint folds.
+- **Verified facts and evidence:** The implementation loaded `CONFIGS["word_min_df_1"]` directly and recorded the resulting vectorizer and LinearSVC settings in `outputs/exp007/metrics.json`. It required and validated the prior EXP-004, EXP-005 and EXP-006 OOF references. The same provenance-checked five folds were used, with SHA-256 `8a50846bdc558ff49dffa4a0138ca9d92871df6237dd873f7d26aeacd11864de`; source data fingerprint was `c4c2ef0ac11bf655ede2a7ef00bdf58a18c5b5f1b656a0f2c46c94b945f2dbc5`. Fold fit pipelines learned both vectorizer vocabularies/IDF and stylometry scaling from training partition only. OOF rows, finite canonical class-aligned decision scores, predictions, metrics and error comparisons were independently rechecked. Protected validation and historical result artifact hashes did not change. The runner used training data only; competition test data was not loaded.
+- **Hypothesis or inference:** The measured output exceeded the EXP-005 candidate's balanced accuracy and macro F1 on these shared folds. This is evidence of a promising complementary feature branch for this configuration, not statistical significance or hidden-test improvement.
+- **Decision:** Preserve the result as EXP-007 and keep the EXP-004 reference / EXP-005 candidate distinctions unchanged. Do not close Phase 3 or promote EXP-007 to a new baseline from a single shared-fold comparison. Any branch reweighting or tuning is a distinct future experiment.
+- **Alternatives considered:** Reconstructing EXP-005 settings manually; rejected in favor of importing `CONFIGS["word_min_df_1"]`. Fitting scaling or vectorization globally; rejected to prevent leakage. Introducing branch weights or parameter tuning; excluded to isolate addition of stylometry. Loading competition test data; not needed for OOF experiment and not done.
+- **Rationale and trade-offs:** The feature union has three branches with no explicit transformer weights. Each nonzero branch is unit-row-normalized before concatenation, so each contributes one-third of squared L2 energy before final normalization. This is a clear, deterministic default, but branch energy is an implicit weighting choice. Sparse conversion preserves compatibility with the large n-gram matrices. Restricting features to the existing 30-column extractor keeps the comparison interpretable and avoids new linguistic dependencies.
+- **Implementation impact:** Added `src/name_that_llm/experiment_007.py`, `scripts/run_experiment_007.py` and `tests/test_experiment_007.py`; appended measured results in `docs/EXPERIMENT_LOG.md`; updated Phase 3 status in `docs/EXPERIMENT_PLAN.md`. No dependencies, validation folds, prior experiment code/results, or competition test data were changed.
+- **Validation / verification:** `python -m pytest -q tests/test_experiment_007.py` passed (3 tests); `python -m pytest -q` passed (76 tests); `git diff --check` passed. The experiment runner completed five folds with no convergence warnings. OOF metrics were independently recalculated and matched; protected artifact hashes were checked unchanged.
+- **Result:** See EXP-007 in `docs/EXPERIMENT_LOG.md` for exact scores, recalls, confusion analysis, runtime and limitations.
+- **Risks / limitations:** Single shared-fold run and inherited EXP-005 model-selection bias; no statistical significance test; several per-class recalls declined; memory was not measured; local runtime does not certify Kaggle runtime. Stylometric branch has implicit equal branch-energy weighting. Phase 3 remains open.
+- **Owner / approval:** User explicitly authorized implementation and execution of EXP-007 under the approved protocol.
+- **Supersedes / related entries:** Related to EXP-004, EXP-005, EXP-006 and AUD-008; does not supersede EXP-004 as reference.
 
 ## Decision record template
 

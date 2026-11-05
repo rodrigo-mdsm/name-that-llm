@@ -52,7 +52,7 @@ Keep raw text for at least one branch. Do not globally lowercase or remove Unico
 
 ## Phase 3 — Stylometric features
 
-**Status: in progress.** EXP-006 (numeric stylometric features + Logistic Regression) is complete and logged in `docs/EXPERIMENT_LOG.md`. EXP-007 remains pending; Phase 3 is not complete.
+**Status: in progress.** EXP-006 (numeric stylometric features + Logistic Regression) and EXP-007 (TF-IDF + stylometric features) are complete and logged in `docs/EXPERIMENT_LOG.md`. Phase 3 is not complete; the combined-feature result requires review against the existing exit criteria before the phase can close.
 
 Add a compact, interpretable numeric feature branch, for example:
 - character, word and sentence counts;
