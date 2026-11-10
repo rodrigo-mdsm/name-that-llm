@@ -25,6 +25,7 @@ This file stores **measured experiment results**, not hypotheses or undocumented
 | EXP-006 | 2026-11-04 | Numeric stylometric features + Logistic Regression | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.250383142 | 0.246360, 0.270370, 0.270370, 0.212963, 0.251852 | 1.978 s evaluation | Completed | `outputs/exp006/metrics.json`; `outputs/exp006/oof_predictions.csv` |
 | EXP-007 | 2026-11-04 | Selected EXP-005 TF-IDF + 30 stylometric features + LinearSVC | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | 0.338927203 | 0.352043, 0.333333, 0.342593, 0.324074, 0.342593 | 63.509 s evaluation | Completed | `outputs/exp007/metrics.json`; `outputs/exp007/oof_predictions.csv` |
 | EXP-008 | 2026-11-10 | Paired rerun: EXP-005 word_min_df_1 vs. same text features + stylometry | Same five saved StratifiedGroupKFold folds, prompt-disjoint, seed 42 | Text: 0.317420179; + stylometry: 0.338927203 | Paired deltas: +0.053831, +0.011111, +0.016667, +0.001852, +0.024074 | 113.530 s evaluation | Completed | `outputs/exp008/metrics.json`; `outputs/exp008/oof_predictions.csv` |
+| EXP-009 | 2026-11-10 | Independent-seed robustness: EXP-005 text candidate vs. EXP-007 stylometry | Five additional 5-fold StratifiedGroupKFold assignments; seeds 7, 21, 84, 123, 2026 | Mean across seeds: text 0.308623; + stylometry 0.335142; delta +0.026519 | Positive mean-fold delta in 5/5 seeds; see record | 766.627 s seed loops | Completed | `reports/robustness_folds_5_seed*.csv`; per-seed OOF/metrics and `outputs/robustness_evaluation/summary.json` |
 
 ### EXP-008 — Paired stylometry ablation rerun
 
@@ -48,6 +49,38 @@ This file stores **measured experiment results**, not hypotheses or undocumented
 - **Limitations:** Same-fold confirmation is not independent-seed robustness testing and inherits the earlier selection bias. Per-class regressions remain material. The local run does not establish Kaggle offline runtime, peak system memory, leaderboard performance, or hidden-test accuracy. No subsequent experiment was started.
 - **Command:** `python scripts/run_experiment_008.py`.
 - **Related audit entry:** AUD-010.
+
+### EXP-009 — Independent-seed robustness evaluation
+
+- **Date/time:** 2026-11-10; local Windows execution environment.
+- **Status:** completed.
+- **Hypothesis:** The EXP-007 stylometry gain over the EXP-005 `word_min_df_1` text-only pipeline persists across independently seeded prompt-grouped partitions.
+- **Baseline being compared:** The exact EXP-005 `word_min_df_1` text-only pipeline and the exact EXP-007 text-plus-stylometry pipeline. Both were refit on every fold; prior OOF outputs were not used to generate these scores.
+- **Data source and scope:** `data/train.csv`, 2,699 official training rows across 150 prompts; test data and external resources were not loaded.
+- **Feature representation / preprocessing:** Text candidate uses `CONFIGS["word_min_df_1"]`. Stylometry candidate reuses `name_that_llm.experiment_007.build_pipeline` with the same fixed 30 text-only features. Both preserve raw text, Unicode punctuation and casing. Every TF-IDF vocabulary/IDF and stylometry `StandardScaler` was fitted inside the training partition for the corresponding fold.
+- **Validation:** Five additional `StratifiedGroupKFold` assignments, each with five folds, `shuffle=True`, `model` target and `prompt_id` groups. Seeds were predeclared as 7, 21, 84, 123 and 2026. Each fold CSV and JSON provenance sidecar is saved under `reports/robustness_folds_5_seed{seed}.csv` and `.json`. All five assignments passed source-fingerprint, deterministic-generation, complete-class-coverage and zero-prompt-overlap checks. The canonical seed-42 fold CSV remained unchanged (SHA-256 `8a50846bdc558ff49dffa4a0138ca9d92871df6237dd873f7d26aeacd11864de`). No seed or model configuration was selected based on scores.
+- **Results (mean fold balanced accuracy):**
+
+  | Seed | Text only | Text + stylometry | Delta | Pooled OOF BA delta | OOF macro F1 delta | Folds improved |
+  |---:|---:|---:|---:|---:|---:|---:|
+  | 7 | 0.315581 | 0.330013 | +0.014432 | +0.014439 | +0.001959 | 4/5 |
+  | 21 | 0.310051 | 0.335632 | +0.025581 | +0.025563 | +0.016274 | 4/5 |
+  | 84 | 0.308186 | 0.338186 | +0.030000 | +0.029993 | +0.017778 | 4/5 |
+  | 123 | 0.298914 | 0.336679 | +0.037765 | +0.037768 | +0.026600 | 5/5 |
+  | 2026 | 0.310383 | 0.335198 | +0.024815 | +0.024802 | +0.013844 | 4/5 |
+
+  - Mean paired fold BA delta across seeds: **+0.026519**, sample SD **0.008492**; stylometry was better in **5/5 seeds** and **21/25 folds**.
+  - Mean seed-level scores: text-only mean-fold BA **0.308623** (across-seed sample SD **0.006083**); text-plus-stylometry **0.335142** (SD **0.003090**). Mean pooled OOF BA was 0.308624 vs. 0.335137; mean OOF macro F1 was 0.293360 vs. 0.308651.
+  - The largest consistent recall gains were `claude-opus-4-6` (+0.205333 average), `gpt-6-astra` (+0.138667), and `gpt-5.5` (+0.125333). Recall declined in **all five seeds** for `gpt-5.6-luna` (-0.068000 average), `gpt-5.6-sol` (-0.073333), `gpt-5.6-terra` (-0.030667), `gemini-3.6-flash` (-0.041333), `claude-opus-4-8` (-0.033333), `claude-opus-5` (-0.037333), and `glm-5.3` (-0.073333). Full per-seed class recalls and confusion matrices are saved in the per-seed metrics files.
+- **Runtime / memory / hardware:** **766.627 seconds** (12m 46.6s) for the five seed loops, including 50 candidate-fold fits, predictions, metrics and per-seed OOF/metrics writes; excludes input loading and fold generation, and final cross-seed aggregation/summary writing. Sampled peak process RSS **381.9 MiB** (6,373 samples at 0.1-second intervals). Sampling may miss brief peaks and does not represent system or process-tree memory. Windows 11, Intel processor, 12 logical CPUs.
+- **Convergence and versions:** Zero convergence warnings across 50 fits. Python 3.12.8, NumPy 2.4.6, pandas 2.3.3, scikit-learn 1.9.0, SciPy 1.18.0, psutil 7.2.2.
+- **Artifact verification:** Each per-seed OOF file was read back: 2,699 unique IDs, no nulls, aligned IDs/prompts/labels/folds, valid prediction labels and finite decision scores. Recalculated pooled balanced accuracy and per-class recall matched each saved metrics file. All fold assignments reloaded through the provenance-aware loader. The seed-42 canonical fold checksum remained unchanged.
+- **Result and decision:** Stylometry's aggregate balanced-accuracy gain persisted in all five predeclared additional seeds, supporting EXP-007 as the leading candidate for further evaluation. Keep EXP-004 as the established reference baseline pending the final-model decision; class-level regressions are consistent and material.
+- **Limitations:** Five seeds are descriptive robustness evidence, not a formal significance test. All assignments repartition the same 150 prompts; this does not establish performance on hidden prompts. The prior EXP-005/EXP-007 model choices were influenced by seed-42 results, so selection bias remains. Local runtime and RSS do not certify Kaggle's offline runtime or memory budget. No subsequent experiment was started.
+- **Command:** `python scripts/robustness_evaluation.py --help`; `python scripts/robustness_evaluation.py`.
+- **Artifacts:** Fold CSV/JSON pairs under `reports/robustness_folds_5_seed{7,21,84,123,2026}.*`; per-seed OOF and metrics under `outputs/robustness_evaluation/seed_{seed}/`; aggregate summary at `outputs/robustness_evaluation/summary.json` and execution manifest at `outputs/robustness_evaluation/run_manifest.json`.
+- **Provenance/path-handling follow-up:** Re-ran using `python scripts/robustness_evaluation.py --output outputs/robustness_evaluation_provenance_rerun` after adding source hashes and support for input/output paths outside the repository. The rerun reproduced the five per-seed metric results above. It completed in **745.243 seconds** for the same measured scope, with sampled peak RSS **381.9 MiB** (6,027 samples); OOF outputs again contained 2,699 unique, non-null, fully predicted rows per seed. The aggregate summary and execution manifest bind this run to Git commit `267ed895dec92018fdfa74b722039312c964ef6e` and SHA-256 hashes of the runner and model/preprocessing/validation modules. Working tree was not clean, so the commit alone is not a complete source identifier. Files are under `outputs/robustness_evaluation_provenance_rerun/`.
+- **Related audit entry:** AUD-011.
 
 ## Experiment record template
 

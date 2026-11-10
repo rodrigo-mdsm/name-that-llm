@@ -72,6 +72,12 @@ The previously proposed additional-seed study was not part of the approved EXP-0
 
 **Phase 3 exit criteria:** review stylometry's aggregate gain alongside the material class-level regressions and, if needed, obtain approval for a separately scoped independent-seed robustness study. Closing this phase does not select a final competition model.
 
+### EXP-009 — Independent-seed robustness evaluation
+
+**Status: completed.** The five additional assignments used predeclared seeds **7, 21, 84, 123, and 2026**, each with five `StratifiedGroupKFold` folds, `model` as target and `prompt_id` as group. CSV assignments and provenance sidecars are saved under `reports/`; the canonical seed-42 artifacts remain unchanged. The unchanged EXP-005 `word_min_df_1` text-only pipeline and EXP-007 text-plus-stylometry pipeline were rerun on each seed, with vectorizers and stylometry scaling fit only within each fold's training partition. All splits passed complete-class and zero-group-overlap checks. The stylometry arm improved mean fold balanced accuracy in all five seeds (mean paired delta +0.026519; 21/25 individual folds). See EXP-009 in `docs/EXPERIMENT_LOG.md` for class-level trade-offs, fold metrics, runtime, memory and limitations.
+
+The additional seeds test sensitivity to prompt partitioning. They do not remove all model-selection bias because EXP-005 and EXP-007 were previously compared on seed 42. This study does not authorize any subsequent experiment or final model promotion by itself. No subsequent experiment is started by this update.
+
 ## Phase 4 — Complementary classifiers
 
 - Evaluate ComplementNB or an NB-SVM-style approach on sparse text if implementation and validation costs are justified.
