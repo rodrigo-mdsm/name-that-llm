@@ -64,13 +64,13 @@ Add a compact, interpretable numeric feature branch, for example:
 
 Compare features alone and combined with sparse TF-IDF. Use a numeric-model candidate such as Logistic Regression or a tree-based model only when appropriate. Avoid hundreds of unvalidated features.
 
-### Next planned work: EXP-008 robustness check (proposed; not run)
+### EXP-008 — Paired stylometry ablation rerun
 
-Compare the exact EXP-007 configuration with its EXP-005 `word_min_df_1` text-only counterpart on additional prompt-grouped fold assignments generated with predeclared seeds. Keep features, classifier settings and preprocessing unchanged; change only the fold assignment. For each seed, verify prompt separation and all-class train/validation coverage, then report fold-level and aggregate balanced accuracy, per-class recall, confusion matrices, and runtime. Compare paired fold results and summarize variation across seeds. Do not tune against these results or describe a gain as statistically significant.
+**Status: completed on the canonical saved folds.** Per the approved experiment scope, EXP-008 reran the EXP-005 `word_min_df_1` text-only pipeline and the exact EXP-007 text-plus-stylometry pipeline from scratch on the same five seed-42 folds. The stylometry arm improved balanced accuracy on all five folds; mean fold BA was 0.338927 versus 0.317420 for text-only. Per-class recall trade-offs and the full metrics are recorded in `docs/EXPERIMENT_LOG.md` and `outputs/exp008/metrics.json`. This is a paired same-fold reproduction, not an independent-seed robustness check; Phase 3 remains open until the feature's value and class-level trade-offs are sufficiently reviewed.
 
-This extends the canonical single-seed validation protocol, so it is a proposal only. Before execution, record and approve the additional-seed protocol in `DEVELOPMENT_AUDIT.md`, assign the experiment ID in the log, and specify seeds and fold-generation details. Preserve the canonical seed-42 artifacts unchanged. If the improvement is not robust, retain EXP-004 as reference and investigate the class-recall trade-offs before adding more feature complexity.
+The previously proposed additional-seed study was not part of the approved EXP-008 execution and was not run. Any change to the canonical validation protocol needs a separate documented approval. No subsequent experiment is started by this update.
 
-**Phase 3 exit criteria:** a controlled stylometry ablation shows repeatable value across prompt-grouped splits, with class-level trade-offs reviewed and recorded. Closing this phase does not select a final competition model.
+**Phase 3 exit criteria:** review stylometry's aggregate gain alongside the material class-level regressions and, if needed, obtain approval for a separately scoped independent-seed robustness study. Closing this phase does not select a final competition model.
 
 ## Phase 4 — Complementary classifiers
 

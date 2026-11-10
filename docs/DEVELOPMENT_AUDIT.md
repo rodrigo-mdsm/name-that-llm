@@ -33,6 +33,7 @@ This is a decision and process audit. It complements (does not replace) `EXPERIM
 | AUD-006 | 2026-10-31 | Validation / dependencies / repository hygiene | Verified the saved assignments, added content-bound fold provenance, pinned direct dependencies and expanded generated-file exclusions | executed | Temporary fold comparison, sidecar fingerprint/checksum, clean temporary venv and tests; details below |
 | AUD-007 | 2026-10-31 | Model / experiment | Executed the approved character TF-IDF + Logistic Regression OOF baseline | executed | `EXP-001` in `docs/EXPERIMENT_LOG.md`; runner and ignored OOF/metrics artifacts |
 | AUD-009 | 2026-11-04 | Model / features / validation | Executed EXP-007 as an unweighted three-branch union with fold-local learned preprocessing | executed | `EXP-007`; verified OOF/metrics artifacts under ignored `outputs/exp007/`; shared-fold and reference hashes unchanged |
+| AUD-010 | 2026-11-10 | Model / experiment / validation | Executed EXP-008 as a paired rerun of the text-only candidate and its stylometry extension on the canonical saved folds | executed | `EXP-008` in `docs/EXPERIMENT_LOG.md`; both OOF outputs reproduced prior EXP-005/EXP-007 predictions and scores |
 
 ## Initial source review
 
@@ -202,6 +203,24 @@ This is a decision and process audit. It complements (does not replace) `EXPERIM
 - **Risks / limitations:** Single shared-fold run and inherited EXP-005 model-selection bias; no statistical significance test; several per-class recalls declined; memory was not measured; local runtime does not certify Kaggle runtime. Stylometric branch has implicit equal branch-energy weighting. Phase 3 remains open.
 - **Owner / approval:** User explicitly authorized implementation and execution of EXP-007 under the approved protocol.
 - **Supersedes / related entries:** Related to EXP-004, EXP-005, EXP-006 and AUD-008; does not supersede EXP-004 as reference.
+
+## AUD-010 — EXP-008 paired same-fold rerun
+
+- **Date:** 2026-11-10
+- **Category:** model / experiment / validation
+- **Status:** executed
+- **Trigger / question:** Determine whether EXP-007's stylometry gain over the EXP-005 `word_min_df_1` candidate reproduces when both configurations are rerun under the same saved prompt-grouped folds.
+- **Verified facts and evidence:** The user approved EXP-008 and specified reuse of the saved prompt-grouped folds. The new runner fit both configurations from scratch on all five canonical folds; no alternate split was generated and no prior model configuration or reference artifact was changed. All TF-IDF vectorizers and the stylometry scaler were fitted within each fold's training partition. The fold loader verified the saved artifact and source fingerprint, and the run checked zero prompt overlap and complete 18-class coverage in each partition. The 2,699-row OOF artifact has unique IDs, no nulls, valid labels, and finite scores. Text-only OOF predictions and decision scores match the prior EXP-005 artifact; stylometry predictions and scores match prior EXP-007. No convergence warnings were captured. Measured metrics, runtime, sampled RSS, package versions and hardware are in `docs/EXPERIMENT_LOG.md` and `outputs/exp008/metrics.json`.
+- **Hypothesis or inference:** The stylometry extension reproduces an aggregate balanced-accuracy improvement on the canonical seed-42 folds. This does not establish independent-split robustness, significance, or hidden-test improvement.
+- **Decision:** Keep the canonical five-fold seed-42 assignment unchanged and retain EXP-004 as the reference baseline. Record EXP-008 as a completed paired rerun only. The additional-seed study previously described as a proposal was outside the user's approved EXP-008 scope and was not run.
+- **Alternatives considered:** Generate new prompt-grouped folds; not done because the user explicitly required reusing saved folds. Load historical OOF outputs instead of rerunning; not done because a fresh paired run permits runtime and memory measurement and validates the pipeline behavior.
+- **Rationale and trade-offs:** Rerunning both arms controls the comparison to the same fold assignment and confirms the historic OOF outputs are reproducible. It does not answer whether performance is stable across different prompt partitions, and it retains same-fold model-selection limitations.
+- **Implementation impact:** Added `src/name_that_llm/experiment_008.py` and `scripts/run_experiment_008.py`; wrote ignored artifacts to `outputs/exp008/`; updated the experiment log and plan. No prior source, baseline, folds, dependencies, or Kaggle submission artifacts were modified.
+- **Validation / verification:** Executed `python scripts/run_experiment_008.py`. The runner checked folds, prompts, class coverage, OOF assignment, score finiteness and fold-artifact integrity. Post-run comparison confirmed exact prediction equality to historical EXP-005/EXP-007 OOF and decision-score equality within `rtol=1e-10`, `atol=1e-12`. No automated test suite was run for this task.
+- **Result:** See EXP-008 in `docs/EXPERIMENT_LOG.md`; do not infer performance outside the measured local grouped validation.
+- **Risks / limitations:** Sampled current-process RSS can miss short peaks and is not system-wide/process-tree memory. The experiment does not measure Kaggle offline runtime or hidden-test performance. Same-fold confirmation is not independent-seed robustness testing. No next experiment was started.
+- **Owner / approval:** The user explicitly authorized EXP-008 and required use of saved grouped folds.
+- **Supersedes / related entries:** Refines the scope of the earlier proposed EXP-008 robustness study in `docs/EXPERIMENT_PLAN.md`; related to EXP-005, EXP-007 and AUD-009. Does not supersede EXP-004 as reference.
 
 ## Decision record template
 
