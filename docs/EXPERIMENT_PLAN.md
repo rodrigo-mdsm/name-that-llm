@@ -52,7 +52,7 @@ Keep raw text for at least one branch. Do not globally lowercase or remove Unico
 
 ## Phase 3 — Stylometric features
 
-**Status: in progress.** EXP-006 (numeric stylometric features + Logistic Regression) and EXP-007 (TF-IDF + stylometric features) are complete and logged in `docs/EXPERIMENT_LOG.md`. Phase 3 is not complete; the combined-feature result requires review against the existing exit criteria before the phase can close.
+**Status: in progress.** EXP-006 (numeric stylometric features + Logistic Regression) and EXP-007 (TF-IDF + stylometric features) are complete and logged in `docs/EXPERIMENT_LOG.md`. EXP-007 improved mean fold balanced accuracy over the EXP-005 `word_min_df_1` candidate in all five canonical folds, but it was evaluated on one fixed fold assignment and some per-class recalls declined. Treat it as promising evidence, not a final selection.
 
 Add a compact, interpretable numeric feature branch, for example:
 - character, word and sentence counts;
@@ -64,7 +64,13 @@ Add a compact, interpretable numeric feature branch, for example:
 
 Compare features alone and combined with sparse TF-IDF. Use a numeric-model candidate such as Logistic Regression or a tree-based model only when appropriate. Avoid hundreds of unvalidated features.
 
-**Exit criteria:** an ablation shows whether the feature branch adds repeatable value.
+### Next planned work: EXP-008 robustness check (proposed; not run)
+
+Compare the exact EXP-007 configuration with its EXP-005 `word_min_df_1` text-only counterpart on additional prompt-grouped fold assignments generated with predeclared seeds. Keep features, classifier settings and preprocessing unchanged; change only the fold assignment. For each seed, verify prompt separation and all-class train/validation coverage, then report fold-level and aggregate balanced accuracy, per-class recall, confusion matrices, and runtime. Compare paired fold results and summarize variation across seeds. Do not tune against these results or describe a gain as statistically significant.
+
+This extends the canonical single-seed validation protocol, so it is a proposal only. Before execution, record and approve the additional-seed protocol in `DEVELOPMENT_AUDIT.md`, assign the experiment ID in the log, and specify seeds and fold-generation details. Preserve the canonical seed-42 artifacts unchanged. If the improvement is not robust, retain EXP-004 as reference and investigate the class-recall trade-offs before adding more feature complexity.
+
+**Phase 3 exit criteria:** a controlled stylometry ablation shows repeatable value across prompt-grouped splits, with class-level trade-offs reviewed and recorded. Closing this phase does not select a final competition model.
 
 ## Phase 4 — Complementary classifiers
 

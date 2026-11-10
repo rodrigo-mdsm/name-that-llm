@@ -1,79 +1,32 @@
-# Name That LLM — Codex project documentation pack
+# Name That LLM
 
-This pack consolidates the supplied `AGENTS.md` and `SKILL.md`, then adds the project reference documents needed to guide and audit development.
+Repository for developing a reproducible solution to Kaggle's **Name That LLM** authorship-classification competition.
 
-## Install into the project
+## Current status
 
-Copy the contents of this folder into the root of the existing `name-that-llm` repository. Merge carefully; do not overwrite unrelated project files.
+- Prompt-grouped validation infrastructure and five canonical folds are implemented and documented in [`docs/VALIDATION.md`](docs/VALIDATION.md).
+- Seven local OOF experiments (EXP-001–EXP-007) are recorded in [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md).
+- EXP-004 remains the reference baseline. EXP-005's `word_min_df_1` is a candidate, and EXP-007 currently has the highest recorded mean fold balanced accuracy (0.338927). EXP-007 is promising, not a final model; its comparison uses the same fixed folds and inherits selection limitations.
+- Phase 3, stylometric features, remains open pending the robustness review described in [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md).
+- No final Kaggle notebook or verified full offline submission run is documented yet.
 
-Final recommended layout:
+## Project documents
 
-```text
-name-that-llm/
-├── AGENTS.md
-├── .agents/
-│   └── skills/
-│       └── name-that-llm/
-│           └── SKILL.md
-├── docs/
-│   ├── PROJECT_BRIEF.md
-│   ├── EXPERIMENT_PLAN.md
-│   ├── EXPERIMENT_LOG.md
-│   ├── DEVELOPMENT_AUDIT.md
-│   └── PROMPTS.md
-├── src/
-├── notebooks/
-├── tests/
-└── ...
-```
+| File | Purpose |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Durable project rules, labels, data contract and completion criteria |
+| [`.agents/skills/name-that-llm/SKILL.md`](.agents/skills/name-that-llm/SKILL.md) | Workflow for data inspection, modeling, validation and submission |
+| [`docs/PROJECT_BRIEF.md`](docs/PROJECT_BRIEF.md) | Competition facts, data expectations and current project state |
+| [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) | Modeling roadmap and proposed next work |
+| [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md) | Measured experiment configurations and results |
+| [`docs/DEVELOPMENT_AUDIT.md`](docs/DEVELOPMENT_AUDIT.md) | Durable decisions, rationale, evidence and limitations |
+| [`docs/VALIDATION.md`](docs/VALIDATION.md) | Canonical prompt-disjoint folds, provenance and metric definitions |
 
-If the repository already has an `AGENTS.md`, compare and merge rather than blindly replacing it. This pack was prepared from the two supplied files, not from a complete checkout of the user's repository.
-
-## Which files should Codex consult?
-
-| File | Purpose | When to read |
-|---|---|---|
-| `AGENTS.md` | Stable repository rules, exact labels, safety and submission contract | Codex reads applicable AGENTS instructions as repository guidance |
-| `.agents/skills/name-that-llm/SKILL.md` | Reusable competition workflow | For dataset/model/validation/submission work; invoke with `$name-that-llm` when useful |
-| `docs/PROJECT_BRIEF.md` | Verified competition context and constraints | When project facts, schemas, labels, paths or rules matter |
-| `docs/EXPERIMENT_PLAN.md` | Proposed experiment sequence | Before starting or reprioritizing experiments |
-| `docs/EXPERIMENT_LOG.md` | Measured model experiment results | Before comparing or replacing a baseline |
-| `docs/DEVELOPMENT_AUDIT.md` | Decisions, rationale, techniques, changes and evidence | Before material methodological/architectural/data decisions; update after them |
-| `docs/PROMPTS.md` | Copyable task prompts for the developer | When starting a familiar Codex task |
-
-Do **not** ask Codex to read every document on every edit. The root instructions route the agent to the relevant reference only; this is deliberate context/token control.
-
-## GitHub policy
-
-Recommended to commit all files in this pack:
-- `AGENTS.md`
-- `.agents/skills/name-that-llm/SKILL.md`
-- all five files under `docs/`
-- this `README.md`
-
-They are project instructions and development records, not the competition dataset itself. They make the workflow reproducible for future contributors.
-
-Do not commit competition CSVs, `data.zip`, private notebooks/outputs, generated OOF arrays, caches, large model checkpoints, credentials or API tokens by default. Check Kaggle rules and third-party licenses before redistributing external datasets or model artifacts. The competition data page lists CC BY-SA 4.0; that does not cover unrelated resources.
-
-## How to start
-
-1. Inspect the existing repository and merge these files into the layout above.
-2. Review `AGENTS.md` and `docs/PROJECT_BRIEF.md`.
-3. Open Codex at the repository root.
-4. Start with the read-only audit prompt in `docs/PROMPTS.md`.
-5. Review the diagnosis before authorizing code changes.
-6. Execute one approved experiment at a time. Record metrics in `EXPERIMENT_LOG.md` and durable decisions in `DEVELOPMENT_AUDIT.md`.
-
-## Important distinction
-
-- `EXPERIMENT_LOG.md` answers: **What did we run, with which configuration, and what measured result did it produce?**
-- `DEVELOPMENT_AUDIT.md` answers: **Why did we choose this approach, what alternatives did we consider, what changed, who approved it, and what evidence supports the choice?**
-
-Never use the audit or plan as proof that code ran. Only measured logs, artifacts and executed verification support that claim.
+Consult the relevant documents for a task; the root `AGENTS.md` routes work so contributors do not need to load every document for every change.
 
 ## Local development
 
-Install the pinned runtime and test dependencies into an isolated environment:
+Install the pinned dependencies into an isolated environment and run the test suite:
 
 ```powershell
 python -m venv .venv
@@ -81,17 +34,18 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The canonical validation assignment is stored at
-`reports/validation_folds_5_seed42.csv`; its provenance sidecar is
-`reports/validation_folds_5_seed42.json`. The fold generator verifies an
-existing assignment and refuses to replace it when the split differs.
+The canonical fold assignment is `reports/validation_folds_5_seed42.csv`; provenance is in `reports/validation_folds_5_seed42.json`. The generator and loader validate the fold artifact against the source training data. Do not silently replace it when comparing experiments.
 
-Run Experiment 001 with:
+Experiment runners are under `scripts/`, with reusable implementations under `src/name_that_llm/`. For example, run EXP-007 with:
 
 ```powershell
-python scripts/run_experiment_001.py
+python scripts/run_experiment_007.py
 ```
 
-The runner reads only the labeled training file and saved folds. It writes OOF
-predictions and metrics beneath `outputs/exp001/`, which is excluded from Git.
-Measured summary results belong in `docs/EXPERIMENT_LOG.md`.
+Runners write generated OOF predictions and metrics under ignored `outputs/` directories. Their measured summaries belong in `docs/EXPERIMENT_LOG.md`.
+
+## Evaluation and competition constraints
+
+The primary metric is balanced accuracy on prompt-disjoint validation. Never use `prompt_id` as a predictive feature, fit learned preprocessing outside a fold's training partition, or infer test class frequencies. Preserve at least one raw-text feature branch. The scored notebook must run offline and write a verified `/kaggle/working/submission.parquet` with columns `id`, `model` in that order. See `AGENTS.md` for the full contract and safety rules.
+
+Local validation is not evidence of hidden-test performance or a full Kaggle runtime. Do not claim either without the corresponding run and verification.
