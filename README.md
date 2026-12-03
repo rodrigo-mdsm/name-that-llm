@@ -5,9 +5,9 @@ Repository for developing a reproducible solution to Kaggle's **Name That LLM** 
 ## Current status
 
 - Prompt-grouped validation infrastructure and five canonical folds are implemented and documented in [`docs/VALIDATION.md`](docs/VALIDATION.md).
-- Seven local OOF experiments (EXP-001–EXP-007) are recorded in [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md).
+- EXP-001–EXP-009 and the partial EXP-010 group-ablation results are recorded in [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md).
 - EXP-004 remains the reference baseline. EXP-005's `word_min_df_1` is a candidate, and EXP-007 currently has the highest recorded mean fold balanced accuracy (0.338927). EXP-007 is promising, not a final model; its comparison uses the same fixed folds and inherits selection limitations.
-- Phase 3, stylometric features, remains open pending the robustness review described in [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md).
+- The consolidated canonical and five-seed error analysis is in [`docs/ERROR_ANALYSIS.md`](docs/ERROR_ANALYSIS.md). The partial EXP-010 group ablation is in [`docs/ABLATION_ANALYSIS.md`](docs/ABLATION_ANALYSIS.md); its individual-feature stage was stopped after a selector defect was found. The selector is fixed and tested, but corrected LOFO runs remain outstanding. Phase 3 remains open; EXP-007 is still the full-feature candidate and EXP-004 is still the reference.
 - No final Kaggle notebook or verified full offline submission run is documented yet.
 
 ## Project documents

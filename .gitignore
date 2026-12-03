@@ -21,6 +21,7 @@
 **/submission.csv
 **/submission.parquet
 **/submission.*
+notebooks
 
 # Model weights, checkpoints, and experiment outputs
 *.ckpt
@@ -37,6 +38,7 @@
 /wandb/
 *.oof.csv
 *.oof.parquet
+models
 
 # Private project audit log
 /PROJECT_AUDIT.md

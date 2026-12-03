@@ -78,6 +78,16 @@ The previously proposed additional-seed study was not part of the approved EXP-0
 
 The additional seeds test sensitivity to prompt partitioning. They do not remove all model-selection bias because EXP-005 and EXP-007 were previously compared on seed 42. This study does not authorize any subsequent experiment or final model promotion by itself. No subsequent experiment is started by this update.
 
+**Post-EXP-009 error review:** The paired OOF analysis is complete in `docs/ERROR_ANALYSIS.md`. It found stable aggregate improvement alongside stable per-class regressions, so Phase 3 remains open.
+
+### EXP-010 — Controlled stylometric feature ablation (partial)
+
+**Status: partially executed; not complete.** All five leave-one-group-out variants ran on the canonical seed-42 folds and the five saved EXP-009 assignments. Punctuation/symbols and sentence/paragraph structure showed the clearest aggregate contributions; numbers/formatting was near-neutral or slightly beneficial to remove in aggregate, with mixed class effects. Full fold and class results are in `docs/ABLATION_ANALYSIS.md` and `docs/EXPERIMENT_LOG.md`.
+
+The selected individual-feature stage was stopped at the user's request after the run exposed a selector defect: purported single-feature removals actually removed their full parent groups. Those artifacts are not valid LOFO evidence. The selector was corrected and a regression test passed, but the corrected LOFO stage has not run. EXP-010 therefore does not satisfy its completion criteria, and no reduced feature set is selected. EXP-007 remains the full-feature candidate; a 27-feature variant without `numbers_formatting` is only a tentative Phase 3 candidate pending corrected LOFO and paired confirmation. EXP-004 remains the reference baseline.
+
+**Next Phase 3 work:** rerun the nine prioritized LOFO variants using a fresh output directory, then confirm at most one reduced configuration against the full 30-feature arm on the same six saved fold configurations. Include fold and class metrics, especially for labels that lost recall in EXP-008/009. Do not start Phase 4 before the user scopes that work. The five additional assignments reuse the same source dataset and are not statistically independent.
+
 ## Phase 4 — Complementary classifiers
 
 - Evaluate ComplementNB or an NB-SVM-style approach on sparse text if implementation and validation costs are justified.

@@ -1,7 +1,7 @@
 # Project brief — Name That LLM
 
 **Status:** working brief; verify live competition details before final submission.  
-**Last reviewed:** 2026-11-10.
+**Last reviewed:** 2026-12-03.
 
 ## 1. Objective
 
@@ -58,12 +58,14 @@ This is a hypothesis to test, not a claim that any feature family will improve t
 - Do not treat leaderboard probing as a replacement for grouped validation.
 - Do not add external data just because it is large. Confirm exact model identity and provenance first.
 
-## 7. Current state (2026-11-10)
+## 7. Current state (2026-12-03)
 
 - The local data audit and reproducible five-fold prompt-grouped validation harness are complete. The canonical folds use `StratifiedGroupKFold`, `model` as the target, `prompt_id` as the grouping key, and seed 42; their provenance is checked against the source data.
-- EXP-001 through EXP-007 have completed local out-of-fold evaluation on those folds. EXP-007 (character and word TF-IDF plus 30 stylometric features with LinearSVC) has the highest recorded mean fold balanced accuracy so far: 0.338927203, with pooled OOF balanced accuracy 0.338913746. It exceeded the EXP-005 `word_min_df_1` candidate on all five folds, but several class recalls declined.
+- EXP-001 through EXP-009 have completed local out-of-fold evaluation. EXP-007 (character and word TF-IDF plus 30 stylometric features with LinearSVC) has the highest recorded mean fold balanced accuracy so far: 0.338927203, with pooled OOF balanced accuracy 0.338913746. It exceeded the EXP-005 `word_min_df_1` candidate on all five canonical folds; EXP-008 reproduced that paired comparison, and EXP-009 found a positive mean-fold delta across five additional seeds, with class-level trade-offs.
 - EXP-004 remains the project's reference baseline; EXP-005 `word_min_df_1` remains a candidate. EXP-007 is a promising candidate, not a final model. These results are from one fixed local validation protocol and do not establish statistical significance or hidden-test performance.
-- Phase 3 (stylometric features) remains open. The next planned work is a robustness review of the EXP-007 improvement, using additional prompt-grouped splits only after documenting and approving that validation-protocol extension. See `docs/EXPERIMENT_PLAN.md`.
+- The consolidated OOF error review is complete: EXP-004/EXP-007 predictions align on the canonical folds, and EXP-009 artifacts align on all five additional seeds. Stylometry's aggregate gain persists across seeds, alongside consistent class-level trade-offs. See `docs/ERROR_ANALYSIS.md`.
+- EXP-010's five group ablations completed on the canonical and five additional saved fold configurations. Punctuation/symbols and sentence/paragraph structure showed the strongest aggregate contribution; removing numbers/formatting was near-neutral or slightly positive in aggregate, with mixed class effects. See `docs/ABLATION_ANALYSIS.md`.
+- EXP-010 remains incomplete: the individual-feature run was terminated after discovering a selector defect that made purported LOFO outputs remove whole groups. The selector has been corrected and tested, but no corrected LOFO run has been performed. Do not infer individual-feature effects from those artifacts. Phase 3 remains open; EXP-007 remains the full-feature candidate and EXP-004 remains the reference. A reduced 27-feature configuration without numbers/formatting is tentative only. Phase 4 has not started.
 - No final Kaggle notebook, full offline Kaggle run, or verified competition submission is documented yet. Local runtime measurements do not establish compliance with the nine-hour Kaggle limit.
 
 The local training data inspected in the audit contained 2,699 rows across 150 prompts, with all 18 classes represented. The local interactive test file contained three rows. Reinspect the actual mounted files in Kaggle; neither local test size nor competition-page counts substitute for that check.
