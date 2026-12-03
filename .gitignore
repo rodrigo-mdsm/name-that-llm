@@ -23,6 +23,10 @@
 **/submission.*
 notebooks
 
+# Fold assignments contain competition row and prompt identifiers
+/reports/*folds_*.csv
+/reports/*folds_*.json
+
 # Model weights, checkpoints, and experiment outputs
 *.ckpt
 *.safetensors
@@ -39,7 +43,6 @@ notebooks
 *.oof.csv
 *.oof.parquet
 models
-reports
 
 # Private project audit log
 /PROJECT_AUDIT.md
