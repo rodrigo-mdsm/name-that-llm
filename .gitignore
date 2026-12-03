@@ -39,6 +39,7 @@ notebooks
 *.oof.csv
 *.oof.parquet
 models
+reports
 
 # Private project audit log
 /PROJECT_AUDIT.md
